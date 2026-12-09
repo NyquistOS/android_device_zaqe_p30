@@ -16,6 +16,10 @@ gralloc, and the MediaTek hwcomposer). Everything else is built from source.
 2. **Android Common Kernel** with clean drivers (audio AFE, ES9018K2M,
    V4L2 video decoder), replacing the MediaTek kernel.
 3. **TF-A + U-Boot** replacing the MediaTek ATF and LK.
+4. **Trusty TEE** as BL32 next to TF-A: hardware-backed KeyMint,
+   gatekeeper and secure storage on eMMC RPMB, replacing the software
+   (non-secure) KeyMint and gatekeeper used until then. The stock BSP has
+   no TEE at all.
 
 ## Building
 
