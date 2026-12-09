@@ -1,0 +1,21 @@
+<manifest version="1.0" type="device" target-level="202404">
+    <!-- PowerVR GE8320 gralloc (vendor/zaqe/p30 blobs) -->
+    <hal format="aidl">
+        <name>android.hardware.graphics.allocator</name>
+        <version>2</version>
+        <fqname>IAllocator/default</fqname>
+    </hal>
+    <hal format="native">
+        <name>mapper</name>
+        <version>5.0</version>
+        <interface>
+            <instance>powervr</instance>
+        </interface>
+    </hal>
+    <!-- MediaTek hwcomposer (vendor/zaqe/p30 blobs) -->
+    <hal format="aidl">
+        <name>android.hardware.graphics.composer3</name>
+        <version>3</version>
+        <fqname>IComposer/default</fqname>
+    </hal>
+</manifest>

@@ -1,0 +1,84 @@
+# SPDX-FileCopyrightText: The NyquistOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+# Source: vendor partition of the MediaTek MT6765 Android 15 BSP build for
+# the P30 (k62v1_64_bsp), with the P30 driver fixes applied.
+#
+# Policy: only graphics blobs are allowed here. Everything else is built
+# from source (AOSP / LineageOS) or is being reimplemented (media decode:
+# open V4L2 driver + Codec2 V4L2; audio: clean hifi path).
+
+# Graphics - PowerVR GE8320 (Rogue) userspace and firmware
+vendor/bin/hw/android.hardware.graphics.allocator-V2-service-mediatek
+vendor/lib64/egl/libEGL_mtk.so
+vendor/lib64/egl/libGLESv1_CM_mtk.so
+vendor/lib64/egl/libGLESv2_mtk.so
+vendor/lib64/hw/gralloc.rogue.so
+vendor/lib64/hw/mapper.powervr.so
+vendor/lib64/hw/vulkan.mt6765.so
+vendor/lib64/libglslcompiler.so
+vendor/lib64/libIMGegl.so
+vendor/lib64/libPVRMtkutils.so
+vendor/lib64/libsrv_um.so
+vendor/lib64/libufwriter.so
+vendor/lib64/libusc.so
+vendor/lib/egl/libEGL_mtk.so
+vendor/lib/egl/libGLESv1_CM_mtk.so
+vendor/lib/egl/libGLESv2_mtk.so
+vendor/lib/hw/mapper.powervr.so
+vendor/lib/hw/vulkan.mt6765.so
+vendor/lib/libglslcompiler.so
+vendor/lib/libIMGegl.so
+vendor/lib/libPVRMtkutils.so
+vendor/lib/libsrv_um.so
+vendor/lib/libufwriter.so
+vendor/lib/libusc.so
+vendor/firmware/rgx.fw
+
+# Graphics - MediaTek GPU extension libraries (GED)
+vendor/lib64/libged.so
+vendor/lib64/libgpu_aux.so
+vendor/lib64/libgpud.so
+vendor/lib/libged.so
+vendor/lib/libgpu_aux.so
+vendor/lib/libgpud.so
+
+# Graphics - MediaTek gralloc helpers and ion
+vendor/lib64/libgralloc_extra.so
+vendor/lib64/libgralloc_metadata.so
+vendor/lib64/libion_mtk.so
+vendor/lib64/libion_ulit.so
+vendor/lib64/libladder.so
+vendor/lib/libgralloc_extra.so
+vendor/lib/libgralloc_metadata.so
+
+# Graphics - MediaTek hwcomposer and its display-processing (PQ/MDP) dependencies
+vendor/bin/hw/android.hardware.graphics.composer@3.3-service
+vendor/lib64/hw/hwcomposer.mt6765.so
+vendor/lib64/libcomposer_ext.so
+vendor/lib64/libdpframework.so
+vendor/lib64/libmml.so
+vendor/lib64/libpqhdrmetaparser.so
+vendor/lib64/libpqparamparser.so
+vendor/lib64/libpq_sec.so
+vendor/lib64/libpqsharememory.so
+vendor/lib64/libpqtuning.so
+vendor/lib64/libpqxmlparser.so
+vendor/lib64/libsdrparser.so
+vendor/lib64/libsilkybrightnesscore.so
+vendor/lib64/vendor.mediatek.hardware.composer_ext@1.0.so
+vendor/lib64/vendor.mediatek.hardware.composer_ext-V1-ndk.so
+vendor/lib64/vendor.mediatek.hardware.mms-V1-ndk.so
+vendor/lib64/vendor.mediatek.hardware.pq@2.0.so
+vendor/lib64/vendor.mediatek.hardware.pq_aidl-V2-ndk.so
+vendor/lib64/vendor.mediatek.hardware.pq_aidl-V4-ndk.so
+vendor/lib/libdpframework.so
+vendor/lib/libmml.so
+vendor/lib/libpqhdrmetaparser.so
+vendor/lib/libpq_sec.so
+vendor/lib/libpqsharememory.so
+vendor/lib/libpqtuning.so
+vendor/lib/libsdrparser.so
+vendor/lib/vendor.mediatek.hardware.mms-V1-ndk.so
+vendor/lib/vendor.mediatek.hardware.pq@2.0.so
+vendor/lib/vendor.mediatek.hardware.pq_aidl-V2-ndk.so

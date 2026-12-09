@@ -1,0 +1,103 @@
+#
+# SPDX-FileCopyrightText: The NyquistOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+# Shipping / vendor API level of the MediaTek BSP vendor the graphics
+# blobs were built against.
+PRODUCT_SHIPPING_API_LEVEL := 34
+
+PRODUCT_SOONG_NAMESPACES += \
+    $(LOCAL_PATH) \
+    hardware/mediatek
+
+# A/B
+PRODUCT_PACKAGES += \
+    android.hardware.boot-service.mediatek \
+    android.hardware.boot-service.mediatek_recovery
+
+PRODUCT_PACKAGES += \
+    checkpoint_gc \
+    otapreopt_script \
+    update_engine \
+    update_engine_sideload \
+    update_verifier
+
+AB_OTA_POSTINSTALL_CONFIG += \
+    RUN_POSTINSTALL_system=true \
+    POSTINSTALL_PATH_system=system/bin/otapreopt_script \
+    FILESYSTEM_TYPE_system=erofs \
+    POSTINSTALL_OPTIONAL_system=true
+
+# Audio: AOSP reference AIDL HAL until the clean hifi path lands.
+PRODUCT_PACKAGES += \
+    com.android.hardware.audio
+
+PRODUCT_COPY_FILES += \
+    frameworks/av/services/audiopolicy/config/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml \
+    frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml
+
+# Fastbootd
+PRODUCT_PACKAGES += \
+    android.hardware.fastboot-service.example_recovery \
+    fastbootd
+
+# Gatekeeper / KeyMint: software implementations (no TEE in use).
+PRODUCT_PACKAGES += \
+    android.hardware.gatekeeper-service.nonsecure \
+    com.android.hardware.keymint.rust_nonsecure
+
+# Graphics: PowerVR GE8320 blobs (vendor/zaqe/p30).
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.opengles.aep.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.opengles.aep.xml \
+    frameworks/native/data/etc/android.hardware.vulkan.level-0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.vulkan.level.xml \
+    frameworks/native/data/etc/android.hardware.vulkan.version-1_1.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.vulkan.version.xml \
+    frameworks/native/data/etc/android.software.vulkan.deqp.level-2023-03-01.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.vulkan.deqp.level.xml
+
+# Health
+PRODUCT_PACKAGES += \
+    android.hardware.health-service.example \
+    android.hardware.health-service.example_recovery
+
+# Init
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/init/fstab.mt6765:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.mt6765 \
+    $(LOCAL_PATH)/configs/init/fstab.mt6765:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/fstab.mt6765 \
+    $(LOCAL_PATH)/configs/init/android.hardware.graphics.allocator-service.p30.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.graphics.allocator-service.p30.rc \
+    $(LOCAL_PATH)/configs/init/android.hardware.graphics.composer-service.p30.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.graphics.composer-service.p30.rc \
+    $(LOCAL_PATH)/configs/init/init.mt6765.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.mt6765.rc \
+    $(LOCAL_PATH)/configs/init/ueventd.mt6765.rc:$(TARGET_COPY_OUT_VENDOR)/etc/ueventd.rc
+
+# Media: Codec2 software components only. Hardware decode will come from
+# an open V4L2 driver + AOSP Codec2 V4L2 components, not vendor blobs.
+PRODUCT_COPY_FILES += \
+    frameworks/av/media/libstagefright/data/media_codecs_google_c2.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs.xml \
+    frameworks/av/media/libstagefright/data/media_codecs_google_c2_audio.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_google_c2_audio.xml \
+    frameworks/av/media/libstagefright/data/media_codecs_google_c2_video.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_google_c2_video.xml
+
+# Memtrack / thermal (LineageOS hardware/mediatek, open source)
+PRODUCT_PACKAGES += \
+    android.hardware.memtrack-service.mediatek \
+    android.hardware.thermal-service.mediatek
+
+# Overlays
+PRODUCT_ENFORCE_RRO_TARGETS := *
+PRODUCT_PACKAGES += \
+    FrameworksResP30
+
+# Power: AOSP reference HAL.
+PRODUCT_PACKAGES += \
+    android.hardware.power-service.example
+
+# Screen
+TARGET_SCREEN_HEIGHT := 854
+TARGET_SCREEN_WIDTH := 480
+
+# USB (LineageOS hardware/mediatek, open source)
+PRODUCT_PACKAGES += \
+    android.hardware.usb-service.mediatek \
+    android.hardware.usb.gadget-service.mediatek \
+    init.mt6765.usb.rc
+
+# Inherit the proprietary files
+$(call inherit-product, vendor/zaqe/p30/p30-vendor.mk)

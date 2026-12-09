@@ -1,0 +1,55 @@
+#!/usr/bin/env -S PYTHONPATH=../../../tools/extract-utils python3
+#
+# SPDX-FileCopyrightText: The NyquistOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+from extract_utils.fixups_blob import (
+    blob_fixup,
+    blob_fixups_user_type,
+)
+from extract_utils.fixups_lib import (
+    lib_fixup_remove,
+    lib_fixups,
+    lib_fixups_user_type,
+)
+from extract_utils.main import (
+    ExtractUtils,
+    ExtractUtilsModule,
+)
+
+namespace_imports = [
+    'device/zaqe/p30',
+    'hardware/mediatek',
+]
+
+lib_fixups: lib_fixups_user_type = {
+    **lib_fixups,
+}
+
+# Android 17 builds allocator V2 against graphics.common V7. V6 and V7 only
+# add enum values, so the V5 users can link against V7 unchanged.
+blob_fixups: blob_fixups_user_type = {
+    (
+        'vendor/lib/libgpud.so',
+        'vendor/lib64/libgpud.so',
+        'vendor/lib/vendor.mediatek.hardware.pq_aidl-V2-ndk.so',
+        'vendor/lib64/vendor.mediatek.hardware.pq_aidl-V2-ndk.so',
+        'vendor/lib64/vendor.mediatek.hardware.pq_aidl-V4-ndk.so',
+    ): blob_fixup().replace_needed(
+        'android.hardware.graphics.common-V5-ndk.so',
+        'android.hardware.graphics.common-V7-ndk.so',
+    ),
+}  # fmt: skip
+
+module = ExtractUtilsModule(
+    'p30',
+    'zaqe',
+    blob_fixups=blob_fixups,
+    namespace_imports=namespace_imports,
+    lib_fixups=lib_fixups,
+)
+
+if __name__ == '__main__':
+    utils = ExtractUtils.device(module)
+    utils.run()

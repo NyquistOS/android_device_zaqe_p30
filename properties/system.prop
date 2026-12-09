@@ -1,0 +1,2 @@
+# No telephony on this device
+ro.radio.noril=true

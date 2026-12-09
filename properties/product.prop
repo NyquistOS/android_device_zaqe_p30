@@ -1,0 +1,4 @@
+# Bring-up: no UART, so adb must come up without on-screen authorization.
+# Drop these once the device boots reliably.
+ro.adb.secure=0
+persist.sys.usb.config=mtp,adb

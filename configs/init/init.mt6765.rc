@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: The NyquistOS Project
+# SPDX-License-Identifier: Apache-2.0
+
+import /vendor/etc/init/hw/init.mt6765.usb.rc
+
+on early-init
+    # Keep the kernel log around for post-mortem over adb (no UART).
+    write /proc/sys/kernel/printk "4 4 1 4"
+
+on init
+    # Graphics: PowerVR kernel driver nodes are created by ueventd; the
+    # firmware lives in /vendor/firmware and is loaded by pvrsrvkm.
+    write /sys/module/firmware_class/parameters/path /vendor/firmware
+
+on fs
+    mount_all /vendor/etc/fstab.mt6765 --early
+
+on late-fs
+    mount_all /vendor/etc/fstab.mt6765 --late
+
+on post-fs-data
+    # pstore from the previous (possibly failed) boot, readable by shell
+    # on userdebug builds.
+    chmod 0440 /sys/fs/pstore/console-ramoops-0
+    chmod 0440 /sys/fs/pstore/dmesg-ramoops-0
+
+on boot
+    # Backlight (disp_pwm via mtk_leds)
+    chown system system /sys/class/leds/lcd-backlight/brightness
+    chmod 0664 /sys/class/leds/lcd-backlight/brightness

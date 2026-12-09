@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The NyquistOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- No ambient light sensor on the P30 -->
+    <bool name="config_automatic_brightness_available">false</bool>
+
+    <!-- Wi-Fi only, no telephony -->
+    <bool name="config_voice_capable">false</bool>
+    <bool name="config_sms_capable">false</bool>
+
+    <!-- No vibrator, no camera -->
+    <bool name="config_hasVibrator">false</bool>
+
+    <!-- The panel is 480x854; keep the default rounded-corner and cutout
+         values (none). -->
+</resources>
