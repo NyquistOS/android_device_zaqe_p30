@@ -44,7 +44,7 @@ PRODUCT_PACKAGES += \
 
 # Gatekeeper / KeyMint: software implementations (no TEE in use).
 PRODUCT_PACKAGES += \
-    android.hardware.gatekeeper-service.nonsecure \
+    com.android.hardware.gatekeeper.nonsecure \
     com.android.hardware.keymint.rust_nonsecure
 
 # Graphics: PowerVR GE8320 blobs (vendor/zaqe/p30).
