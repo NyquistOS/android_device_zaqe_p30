@@ -1,0 +1,115 @@
+//
+// SPDX-FileCopyrightText: The NyquistOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// Audio core HAL: the AOSP AIDL reference implementation (configuration,
+// usb, r_submix and bluetooth modules) with a device "primary" module that
+// drives the ES9018K2M path through tinyalsa.
+cc_binary {
+    name: "android.hardware.audio.service-aidl.p30",
+    relative_install_path: "hw",
+    defaults: [
+        "aidlaudioservice_defaults",
+        "latest_android_hardware_audio_core_ndk_shared",
+        "latest_android_hardware_audio_core_sounddose_ndk_shared",
+        "latest_android_hardware_bluetooth_audio_ndk_shared",
+        "latest_android_media_audio_common_types_ndk_shared",
+    ],
+    srcs: [
+        "DacPath.cpp",
+        "ModuleP30.cpp",
+        "StreamOutP30.cpp",
+        "main.cpp",
+    ],
+    // The stream headers include "alsa/UtilsAlsa.h" relative to the
+    // reference implementation.
+    include_dirs: ["hardware/interfaces/audio/aidl/default"],
+    static_libs: ["libaudioserviceexampleimpl"],
+    shared_libs: [
+        "android.hardware.bluetooth.audio-impl",
+        "libaudio_aidl_conversion_common_ndk",
+        "libbluetooth_audio_session_aidl",
+        "liblog",
+        "libmedia_helper",
+        "libmediautils_vendor",
+        "libstagefright_foundation",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wthread-safety",
+        "-DBACKEND_NDK",
+    ],
+    installable: false, // installed in com.nyquistos.hardware.audio
+}
+
+// The complete audio HAL stack of the device, laid out like the AOSP
+// com.android.hardware.audio it replaces: the core HAL above (which also
+// hosts the Bluetooth audio provider), the AOSP effect HAL with the AOSP
+// effect libraries, their init script and VINTF declarations.
+apex {
+    name: "com.nyquistos.hardware.audio",
+    manifest: "apex/manifest.json",
+    file_contexts: "apex/file_contexts",
+    key: "com.android.hardware.key",
+    certificate: ":com.android.hardware.certificate",
+    updatable: false,
+    vendor: true,
+
+    binaries: [
+        "android.hardware.audio.service-aidl.p30",
+        "android.hardware.audio.effect.service-aidl.example",
+    ],
+    native_shared_libs: [
+        "libaecsw",
+        "libagc1sw",
+        "libagc2sw",
+        "libbassboostsw",
+        "libbundleaidl",
+        "libdownmixaidl",
+        "libdynamicsprocessingaidl",
+        "libenvreverbsw",
+        "libequalizersw",
+        "liberaser",
+        "libextensioneffect",
+        "libhapticgeneratoraidl",
+        "libloudnessenhanceraidl",
+        "libnssw",
+        "libpreprocessingaidl",
+        "libpresetreverbsw",
+        "libreverbaidl",
+        "libspatializersw",
+        "libvirtualizersw",
+        "libvisualizeraidl",
+        "libvolumesw",
+    ],
+    prebuilts: [
+        "android.hardware.audio.service-aidl.p30.rc",
+        "android.hardware.bluetooth.audio.xml",
+        "audio_eraser_classifier_model",
+        "audio_eraser_separator_model",
+        "com.nyquistos.hardware.audio.xml",
+    ],
+    required: [
+        "aidl_audio_set_configurations_bfbs",
+        "aidl_default_audio_set_configurations_json",
+        "aidl_audio_set_scenarios_bfbs",
+        "aidl_default_audio_set_scenarios_json",
+        "hfp_codec_capabilities_xml",
+    ],
+}
+
+prebuilt_etc {
+    name: "android.hardware.audio.service-aidl.p30.rc",
+    src: "android.hardware.audio.service-aidl.p30.rc",
+    installable: false, // installed in com.nyquistos.hardware.audio
+}
+
+prebuilt_etc {
+    name: "com.nyquistos.hardware.audio.xml",
+    src: "apex/com.nyquistos.hardware.audio.xml",
+    sub_dir: "vintf",
+    installable: false, // installed in com.nyquistos.hardware.audio
+}

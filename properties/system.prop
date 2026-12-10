@@ -1,2 +1,16 @@
 # No telephony on this device
 ro.radio.noril=true
+
+# Audio: the mixed output runs at 48 kHz; streams at other rates (44.1 kHz
+# music from players that do not ask for bit-perfect playback, for one) are
+# resampled by the mixer. Use the high-quality dynamic resampler with a
+# long, steep Kaiser filter: about 140 dB stop band, passband kept to the
+# top of the audio band.
+af.resampler.quality=7
+ro.audio.resampler.psd.enable_at_samplerate=44100
+ro.audio.resampler.psd.halflength=128
+ro.audio.resampler.psd.stopband=140
+ro.audio.resampler.psd.cutoff_percent=100
+ro.audio.resampler.psd.tbwcheat=100
+# Finer media volume steps for headphones (default 15).
+ro.config.media_vol_steps=30

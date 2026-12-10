@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+    SPDX-FileCopyrightText: The NyquistOS Project
+    SPDX-License-Identifier: Apache-2.0
+
+    Read by the audio HAL (android.hardware.audio.service-aidl.p30), which
+    hands it to the audio policy manager through IConfig and IModule.
+-->
+<audioPolicyConfiguration version="7.0" xmlns:xi="http://www.w3.org/2001/XInclude">
+    <globalConfiguration speaker_drc_enabled="false"/>
+
+    <modules>
+        <!-- ES9018K2M pair behind the 3.5 mm jack -->
+        <xi:include href="primary_audio_policy_configuration.xml"/>
+
+        <!-- USB audio class devices, including bit-perfect playback -->
+        <xi:include href="usb_audio_policy_configuration.xml"/>
+
+        <!-- Remote submix (screen recording, casting) -->
+        <xi:include href="r_submix_audio_policy_configuration.xml"/>
+
+        <!-- Bluetooth A2DP and hearing aids, encoded in software (the BT 5.0
+             controller has no isochronous channels, so no LE audio) -->
+        <xi:include href="bluetooth_audio_policy_configuration_7_0.xml"/>
+    </modules>
+
+    <xi:include href="audio_policy_volumes.xml"/>
+    <xi:include href="default_volume_tables.xml"/>
+</audioPolicyConfiguration>

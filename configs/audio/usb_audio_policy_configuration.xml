@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    SPDX-FileCopyrightText: The NyquistOS Project
+    SPDX-License-Identifier: Apache-2.0
+
+    USB audio class devices. Profiles are read from the device on connection.
+    "usb_device hifi output" is the bit-perfect port that
+    AudioManager#setPreferredMixerAttributes() selects, as "hifi output" is
+    for the jack. No accessory-mode port: the board is never a USB audio
+    accessory host.
+-->
+<module name="usb" halVersion="2.0">
+    <mixPorts>
+        <mixPort name="usb_device output" role="source"/>
+        <mixPort name="usb_device hifi output" role="source"
+                 flags="AUDIO_OUTPUT_FLAG_BIT_PERFECT"/>
+        <mixPort name="usb_device input" role="sink"/>
+    </mixPorts>
+    <devicePorts>
+        <devicePort tagName="USB Device Out" type="AUDIO_DEVICE_OUT_USB_DEVICE" role="sink"/>
+        <devicePort tagName="USB Headset Out" type="AUDIO_DEVICE_OUT_USB_HEADSET" role="sink"/>
+        <devicePort tagName="USB Device In" type="AUDIO_DEVICE_IN_USB_DEVICE" role="source"/>
+        <devicePort tagName="USB Headset In" type="AUDIO_DEVICE_IN_USB_HEADSET" role="source"/>
+    </devicePorts>
+    <routes>
+        <route type="mix" sink="USB Device Out"
+               sources="usb_device output,usb_device hifi output"/>
+        <route type="mix" sink="USB Headset Out"
+               sources="usb_device output,usb_device hifi output"/>
+        <route type="mix" sink="usb_device input"
+               sources="USB Device In,USB Headset In"/>
+    </routes>
+</module>

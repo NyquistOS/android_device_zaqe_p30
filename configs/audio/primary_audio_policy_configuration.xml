@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    SPDX-FileCopyrightText: The NyquistOS Project
+    SPDX-License-Identifier: Apache-2.0
+
+    The ES9018K2M pair (one DAC per channel) behind the 3.5 mm jack, fed by
+    the deep-buffer front end over I2S1. The other I2S1 front end cannot run
+    at another rate, so both output ports share this one front end; the HAL
+    hands the DAC to the stream that starts last.
+
+    "primary output" mixes everything at 48 kHz, 32-bit (the AFE and I2S
+    carry the top 24 bits). "hifi output" is the bit-perfect port that
+    AudioManager#setPreferredMixerAttributes() selects: a player that asks
+    for it gets the DACs at its content's own rate and format, unmixed, with
+    its volume applied by the DACs' attenuators.
+
+    The board has no loudspeaker. The policy manager requires an attached
+    default output device, so that is the stub device ("No Output"): with
+    the jack empty, sound goes nowhere and the DAC stays powered down. The
+    jack's device ports are connected and disconnected by the ACCDET jack
+    detection; their profiles are what the DAC path plays. There is no
+    capture path (the MT6357 codec is not bound), hence no input ports.
+-->
+<module name="primary" halVersion="3.0">
+    <attachedDevices>
+        <item>No Output</item>
+    </attachedDevices>
+    <defaultOutputDevice>No Output</defaultOutputDevice>
+    <mixPorts>
+        <mixPort name="primary output" role="source" flags="AUDIO_OUTPUT_FLAG_PRIMARY">
+            <profile format="AUDIO_FORMAT_PCM_32_BIT"
+                     samplingRates="48000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+        </mixPort>
+        <!-- Profiles filled from the connected jack device. -->
+        <mixPort name="hifi output" role="source" flags="AUDIO_OUTPUT_FLAG_BIT_PERFECT"/>
+    </mixPorts>
+    <devicePorts>
+        <devicePort tagName="No Output" type="AUDIO_DEVICE_OUT_STUB" role="sink"/>
+        <devicePort tagName="Wired Headset" type="AUDIO_DEVICE_OUT_WIRED_HEADSET" role="sink">
+            <profile format="AUDIO_FORMAT_PCM_16_BIT"
+                     samplingRates="44100 48000 88200 96000 176400 192000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+            <profile format="AUDIO_FORMAT_PCM_32_BIT"
+                     samplingRates="44100 48000 88200 96000 176400 192000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+        </devicePort>
+        <devicePort tagName="Wired Headphones" type="AUDIO_DEVICE_OUT_WIRED_HEADPHONE" role="sink">
+            <profile format="AUDIO_FORMAT_PCM_16_BIT"
+                     samplingRates="44100 48000 88200 96000 176400 192000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+            <profile format="AUDIO_FORMAT_PCM_32_BIT"
+                     samplingRates="44100 48000 88200 96000 176400 192000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+        </devicePort>
+        <devicePort tagName="Line Out" type="AUDIO_DEVICE_OUT_LINE" role="sink">
+            <profile format="AUDIO_FORMAT_PCM_16_BIT"
+                     samplingRates="44100 48000 88200 96000 176400 192000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+            <profile format="AUDIO_FORMAT_PCM_32_BIT"
+                     samplingRates="44100 48000 88200 96000 176400 192000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+        </devicePort>
+    </devicePorts>
+    <routes>
+        <route type="mix" sink="No Output" sources="primary output"/>
+        <route type="mix" sink="Wired Headset" sources="primary output,hifi output"/>
+        <route type="mix" sink="Wired Headphones" sources="primary output,hifi output"/>
+        <route type="mix" sink="Line Out" sources="primary output,hifi output"/>
+    </routes>
+</module>
