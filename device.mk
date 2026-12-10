@@ -162,6 +162,12 @@ PRODUCT_PACKAGES += \
     android.hardware.memtrack-service.mediatek \
     android.hardware.thermal-service.mediatek
 
+# MIDI: the android.media.midi service, over every transport the P30 has:
+# Bluetooth LE (BluetoothMidiService), USB host (USB audio class driver)
+# and USB peripheral (the configfs MIDI function the gadget HAL sets up).
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.software.midi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.midi.xml
+
 # NFC: there is none, nor a secure element (features/). The NFC module
 # stays for its boot classpath library; its service does not start.
 PRODUCT_PACKAGES += \
