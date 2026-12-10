@@ -6,7 +6,12 @@ volume wheel, eMMC + microSD, and no modem or camera in use.
 
 This tree builds clean LineageOS. The only proprietary components are the
 graphics blobs listed in `proprietary-files.txt` (PowerVR GE8320 userspace,
-gralloc, and the MediaTek hwcomposer). Everything else is built from source.
+gralloc, and the MediaTek hwcomposer) and the CONNSYS Wi-Fi/Bluetooth
+firmware that the kernel loads. Everything else is built from source,
+including the CONNSYS bring-up daemon (`connectivity/wmt`), the factory
+Wi-Fi/Bluetooth data loader (`connectivity/nvram`) and the Bluetooth HAL
+(`connectivity/bluetooth`). The factory `nvdata` partition is mounted
+read-only and nothing writes to it (see `BLOBS.md`).
 
 ## Milestones
 
@@ -20,6 +25,29 @@ gralloc, and the MediaTek hwcomposer). Everything else is built from source.
    gatekeeper and secure storage on eMMC RPMB, replacing the software
    (non-secure) KeyMint and gatekeeper used until then. The stock BSP has
    no TEE at all.
+
+## Audio
+
+The two ES9018K2M DACs (one per channel) sit on the AFE's I2S1 and are fed
+by the deep-buffer front end of the MediaTek kernel driver; a WSP6580Q
+switch isolates the outputs while the DACs power up and down. The whole
+audio HAL stack ships in the `com.nyquistos.hardware.audio` APEX
+(`audio/`): the AOSP AIDL core HAL with a tinyalsa module for that path
+(plus the AOSP USB, Bluetooth and remote submix modules and the Bluetooth
+audio provider), and the AOSP effect HAL with its effect libraries.
+
+- System sounds and media are mixed at 48 kHz / 32-bit (the AFE carries 24
+  bits) with a high-quality resampler, DACs at 0 dB.
+- Players that ask for bit-perfect playback through
+  `AudioManager#setPreferredMixerAttributes()` get the DACs at the
+  content's own rate (44.1 to 192 kHz) and format (16 or 24 bits), unmixed;
+  volume is then applied by the DACs' attenuators. USB DACs work the same
+  way.
+- The headphone jack is reported by the MT6357 ACCDET as an ALSA jack input
+  device: plugging headphones, a headset or a line-out cable routes audio
+  there, unplugging pauses players. With the jack empty, audio is routed to
+  nothing (there is no loudspeaker) and the DACs stay powered down.
+- There is no microphone. Configs are in `configs/audio/`.
 
 ## Building
 
