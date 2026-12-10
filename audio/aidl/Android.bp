@@ -45,3 +45,46 @@ vintf_compatibility_matrix {
     srcs: ["compatibility_matrix.nyquist.audio.dac.xml"],
     system_ext_specific: true,
 }
+
+// The microphones' settings the audio HAL serves to the system (IMic), for
+// the NyquistOS audio settings.
+aidl_interface {
+    name: "vendor.nyquist.hardware.audio.mic",
+    owner: "nyquistos",
+    srcs: ["vendor/nyquist/hardware/audio/mic/*.aidl"],
+    stability: "vintf",
+    vendor_available: true,
+    // The HAL's tests run on the host as well.
+    host_supported: true,
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            enabled: true,
+            platform_apis: true,
+        },
+        ndk: {
+            enabled: true,
+        },
+        rust: {
+            enabled: false,
+        },
+    },
+    frozen: true,
+    versions_with_info: [
+        {
+            version: "1",
+            imports: [],
+        },
+    ],
+}
+
+// The framework's side of IMic: the NyquistOS audio settings use it where
+// the device has it.
+vintf_compatibility_matrix {
+    name: "framework_compatibility_matrix.nyquist.audio.mic.xml",
+    stem: "compatibility_matrix.nyquist.audio.mic.xml",
+    srcs: ["compatibility_matrix.nyquist.audio.mic.xml"],
+    system_ext_specific: true,
+}
