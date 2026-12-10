@@ -29,6 +29,11 @@ AB_OTA_POSTINSTALL_CONFIG += \
     FILESYSTEM_TYPE_system=erofs \
     POSTINSTALL_OPTIONAL_system=true
 
+# Dynamic partitions: the logical partitions in super are sized to fit
+# their contents.
+PRODUCT_USE_DYNAMIC_PARTITIONS := true
+PRODUCT_USE_DYNAMIC_PARTITION_SIZE := true
+
 # Audio: AOSP reference AIDL HAL until the clean hifi path lands.
 PRODUCT_PACKAGES += \
     com.android.hardware.audio
