@@ -27,3 +27,8 @@ firmware_directories /vendor/firmware/
 /dev/stpwmt                 0660   system     system
 /dev/wmtWifi                0660   system     system
 /dev/stpbt                  0660   bluetooth  bluetooth
+
+# Sensors: the MSA311 accelerometer (I2C1, 0x62). The sensors HAL sets its
+# range and output data rate.
+/sys/devices/platform/11008000.i2c/i2c-1/1-0062/iio:device* in_accel_scale              0664 system system
+/sys/devices/platform/11008000.i2c/i2c-1/1-0062/iio:device* in_accel_sampling_frequency 0664 system system

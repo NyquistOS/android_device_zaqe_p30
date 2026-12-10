@@ -3,3 +3,6 @@ type sysfs_emmc_cid, fs_type, sysfs_type;
 
 # gen4m fallback Wi-Fi MAC address parameter (connsys_nvram)
 type sysfs_wlan_mac_fallback, fs_type, sysfs_type;
+
+# MSA311 accelerometer (sensors HAL)
+type sysfs_accelerometer, fs_type, sysfs_type;

@@ -163,6 +163,14 @@ PRODUCT_PACKAGES += \
 TARGET_SCREEN_HEIGHT := 854
 TARGET_SCREEN_WIDTH := 480
 
+# Sensors: the MSA311 accelerometer, through the AOSP sensors multi-HAL and
+# its IIO sub-HAL (sensors/).
+PRODUCT_PACKAGES += \
+    android.hardware.sensors-service.multihal \
+    sensors.p30
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.sensor.accelerometer.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.accelerometer.xml
+
 # USB (LineageOS hardware/mediatek, open source)
 PRODUCT_PACKAGES += \
     android.hardware.usb-service.mediatek \
