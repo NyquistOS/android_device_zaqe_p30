@@ -1,0 +1,10 @@
+# The audio HAL serves IDac: it owns the DACs' mixer controls, which no
+# other HAL may open.
+hal_server_domain(hal_audio_default, hal_nyquist_dac)
+
+# IDac's store: the user's DAC settings and presets.
+allow hal_audio_default vendor_audio_dac_data_file:dir rw_dir_perms;
+allow hal_audio_default vendor_audio_dac_data_file:file create_file_perms;
+
+# IDac's idle power-down delay: pmdown_time of the DACs' DAI links.
+allow hal_audio_default sysfs_audio_pmdown_time:file rw_file_perms;

@@ -4,5 +4,11 @@ type sysfs_emmc_cid, fs_type, sysfs_type;
 # gen4m fallback Wi-Fi MAC address parameter (connsys_nvram)
 type sysfs_wlan_mac_fallback, fs_type, sysfs_type;
 
+# DAC settings and presets of IDac (audio HAL)
+type vendor_audio_dac_data_file, file_type, data_file_type;
+
+# Power-down delay of the DACs' DAI links (audio HAL)
+type sysfs_audio_pmdown_time, fs_type, sysfs_type;
+
 # MSA311 accelerometer (sensors HAL)
 type sysfs_accelerometer, fs_type, sysfs_type;

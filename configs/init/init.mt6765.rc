@@ -34,6 +34,9 @@ on post-fs-data
     chmod 0440 /sys/fs/pstore/console-ramoops-0
     chmod 0440 /sys/fs/pstore/dmesg-ramoops-0
 
+    # The audio HAL's store of the user's DAC settings and presets (IDac)
+    mkdir /data/vendor/audio_dac 0770 audioserver audio
+
 on boot
     # Backlight (disp_pwm via mtk_leds)
     chown system system /sys/class/leds/lcd-backlight/brightness

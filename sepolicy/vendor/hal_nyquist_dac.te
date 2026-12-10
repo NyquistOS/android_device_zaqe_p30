@@ -1,0 +1,5 @@
+# Clients call IDac; the server calls their IDacCallback back.
+binder_call(hal_nyquist_dac_client, hal_nyquist_dac_server)
+binder_call(hal_nyquist_dac_server, hal_nyquist_dac_client)
+
+hal_attribute_service(hal_nyquist_dac, hal_nyquist_dac_service)

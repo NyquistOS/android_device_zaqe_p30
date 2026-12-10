@@ -28,6 +28,11 @@ firmware_directories /vendor/firmware/
 /dev/wmtWifi                0660   system     system
 /dev/stpbt                  0660   bluetooth  bluetooth
 
+# Audio: the power-down delay of the DAI links that play through the
+# ES9018K2M DACs, the user's idle power-down delay set by the audio HAL.
+/sys/devices/platform/11220000.audio/DEEP_BUFFER_DL_OUTPUT pmdown_time 0664 system audio
+/sys/devices/platform/11220000.audio/I2S0DL1OUTPUT         pmdown_time 0664 system audio
+
 # Sensors: the MSA311 accelerometer (I2C1, 0x62). The sensors HAL sets its
 # range and output data rate.
 /sys/devices/platform/11008000.i2c/i2c-1/1-0062/iio:device* in_accel_scale              0664 system system

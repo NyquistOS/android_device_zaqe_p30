@@ -4,5 +4,10 @@ genfscon sysfs /devices/platform/11230000.mmc/mmc_host/mmc0/mmc0:0001/cid u:obje
 # gen4m fallback Wi-Fi MAC address parameter (connsys_nvram)
 genfscon sysfs /module/wlan_drv_gen4m_6765/parameters/mac_fallback u:object_r:sysfs_wlan_mac_fallback:s0
 
+# Power-down delay of the DAI links that play through the ES9018K2M DACs
+# (audio HAL, see audio/PowerDownDelay.h)
+genfscon sysfs /devices/platform/11220000.audio/DEEP_BUFFER_DL_OUTPUT/pmdown_time u:object_r:sysfs_audio_pmdown_time:s0
+genfscon sysfs /devices/platform/11220000.audio/I2S0DL1OUTPUT/pmdown_time u:object_r:sysfs_audio_pmdown_time:s0
+
 # MSA311 accelerometer on I2C1, with its IIO device (sensors HAL)
 genfscon sysfs /devices/platform/11008000.i2c/i2c-1/1-0062 u:object_r:sysfs_accelerometer:s0
