@@ -219,15 +219,51 @@ volume index from 0 to 100.
                                         ref="FULL_SCALE_VOLUME_CURVE"/>
     <volume stream="AUDIO_STREAM_PATCH" deviceCategory="DEVICE_CATEGORY_HEARING_AID"
                                         ref="FULL_SCALE_VOLUME_CURVE"/>
-    <!-- Media over the 30 steps of ro.config.media_vol_steps on a line-level
-         output driving anything from IEMs to amplifiers: about 3.4 dB a step
-         from -68 dB at step 1 to -36 dB at step 10, 2 dB a step to -16 dB at
-         step 20, then 1.6 dB a step to 0 dB at step 30. -->
+    <!-- Media over the 30 steps of ro.config.media_vol_steps, on a line-level
+         output that drives anything from IEMs to amplifiers: from -70 dB at
+         step 1 to 0 dB at step 30, in steps of 4.5 to 3 dB up to step 10,
+         2.5 to 2 dB up to step 20 and 1.5 to 1 dB above, where the level
+         is listened to and fine control matters most.
+
+         Every step is a multiple of 0.5 dB, the step of the DACs'
+         attenuators, so the hardware volume of bit-perfect playback and the
+         software volume of mixed playback are the same at every step. There
+         is one point per step: with points 1 to 30 and indices 0 to 30, the
+         policy manager maps index i to point i, and its interpolation from
+         point i-1 to point i gives exactly the attenuation of point i (the
+         audiohalp30_test unit test checks this). Index 0 mutes. Another
+         number of steps needs another curve. -->
     <reference name="P30_MEDIA_VOLUME_CURVE">
         <point>1,-7000</point>
-        <point>33,-3600</point>
-        <point>66,-1600</point>
-        <point>100,0</point>
+        <point>2,-6550</point>
+        <point>3,-6100</point>
+        <point>4,-5650</point>
+        <point>5,-5250</point>
+        <point>6,-4850</point>
+        <point>7,-4500</point>
+        <point>8,-4150</point>
+        <point>9,-3850</point>
+        <point>10,-3550</point>
+        <point>11,-3300</point>
+        <point>12,-3050</point>
+        <point>13,-2800</point>
+        <point>14,-2600</point>
+        <point>15,-2400</point>
+        <point>16,-2200</point>
+        <point>17,-2000</point>
+        <point>18,-1800</point>
+        <point>19,-1600</point>
+        <point>20,-1400</point>
+        <point>21,-1250</point>
+        <point>22,-1100</point>
+        <point>23,-950</point>
+        <point>24,-800</point>
+        <point>25,-650</point>
+        <point>26,-500</point>
+        <point>27,-350</point>
+        <point>28,-200</point>
+        <point>29,-100</point>
+        <point>30,0</point>
     </reference>
 </volumes>
 

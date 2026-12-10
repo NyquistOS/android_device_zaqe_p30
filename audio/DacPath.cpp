@@ -5,9 +5,7 @@
 
 #define LOG_TAG "AHAL_P30_DacPath"
 
-#include <algorithm>
 #include <chrono>
-#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <string>
@@ -38,10 +36,6 @@ constexpr const char* kMuteCtls[2] = {"DAC Left Digital Playback Switch",
                                       "DAC Right Digital Playback Switch"};
 constexpr const char* kVolumeCtls[2] = {"DAC Left Digital Playback Volume",
                                         "DAC Right Digital Playback Volume"};
-
-// "Digital Playback Volume": 0 is -127.5 dB, 255 is 0 dB, 0.5 dB a step.
-constexpr int kVolumeMax = 255;
-constexpr float kVolumeStepsPerDb = 2.0f;
 
 // How long a stream waits for the owner of the DAC to yield it. The owner
 // checks for the request before every write, that is at least once per HAL
@@ -85,14 +79,18 @@ struct mixer_ctl* getCtl(struct mixer* mixer, const char* name) {
     return ctl;
 }
 
-void setAllValues(struct mixer_ctl* ctl, int value) {
-    if (ctl == nullptr) return;
+// Returns whether every value was set.
+bool setAllValues(struct mixer_ctl* ctl, int value) {
+    if (ctl == nullptr) return false;
+    bool ok = true;
     for (unsigned int i = 0; i < mixer_ctl_get_num_values(ctl); ++i) {
         if (int err = mixer_ctl_set_value(ctl, i, value); err != 0) {
             LOG(ERROR) << __func__ << ": \"" << mixer_ctl_get_name(ctl) << "\"[" << i
                        << "] = " << value << " failed: " << err;
+            ok = false;
         }
     }
+    return ok;
 }
 
 void setEnum(struct mixer_ctl* ctl, const char* value) {
@@ -101,14 +99,6 @@ void setEnum(struct mixer_ctl* ctl, const char* value) {
         LOG(ERROR) << __func__ << ": \"" << mixer_ctl_get_name(ctl) << "\" = " << value
                    << " failed: " << err;
     }
-}
-
-// Linear amplitude to an attenuator step, rounded to the nearest 0.5 dB.
-int volumeToSteps(float volume) {
-    if (!(volume > 0.0f)) return 0;
-    const float db = 20.0f * std::log10(std::min(volume, 1.0f));
-    return std::clamp(kVolumeMax + static_cast<int>(std::lround(db * kVolumeStepsPerDb)), 0,
-                      kVolumeMax);
 }
 
 }  // namespace
@@ -143,10 +133,12 @@ void DacPath::resolveLocked() {
     }
     // Known state, also after a restart of the HAL: the front end on the
     // APLL ("HD") clock at every rate (the driver only forces it above
-    // 48 kHz), DACs muted at 0 dB, the path powered down.
+    // 48 kHz), DACs muted at 0 dB, the path powered down. The controls'
+    // state is unknown: write all of them.
     setEnum(mControls.frontEndHdClock, "On");
-    mMuted = false;
-    setMutedLocked(true);
+    mDacMuted = {false, false};
+    mDacStep = {-1, -1};
+    mMuted = true;
     setVolumeLocked(1.0f, 1.0f);
     setI2s1Locked(false);
 }
@@ -202,10 +194,9 @@ void DacPath::release(Owner owner) {
     {
         std::lock_guard guard(mLock);
         if (mOwner != owner) return;
-        if (!mMuted) {
-            setMutedLocked(true);
-            std::this_thread::sleep_for(kMuteSettle);
-        }
+        const bool audible = isAudibleLocked();
+        setMutedLocked(true);
+        if (audible) std::this_thread::sleep_for(kMuteSettle);
         setI2s1Locked(false);
         mOwner = nullptr;
     }
@@ -218,16 +209,40 @@ void DacPath::setVolume(Owner owner, float left, float right) {
 }
 
 void DacPath::setMutedLocked(bool muted) {
-    if (mMuted == muted) return;
-    for (auto* ctl : mControls.mute) setAllValues(ctl, muted ? 0 : 1);
     mMuted = muted;
+    applyLocked();
 }
 
 void DacPath::setVolumeLocked(float left, float right) {
+    mChannels = {dacChannelSetting(left), dacChannelSetting(right)};
+    applyLocked();
+}
+
+void DacPath::applyLocked() {
     // Each DAC drives one channel; both of its internal channels (the two
-    // values of the control) get that channel's attenuation.
-    setAllValues(mControls.volume[0], volumeToSteps(left));
-    setAllValues(mControls.volume[1], volumeToSteps(right));
+    // values of a control) get that channel's settings. A DAC is muted
+    // before anything else changes, its attenuator set while it is muted
+    // or before it unmutes; an attenuator change while it plays ramps.
+    for (size_t i = 0; i < mChannels.size(); ++i) {
+        const DacChannelSetting& channel = mChannels[i];
+        const bool muted = mMuted || channel.muted;
+        if (muted && !mDacMuted[i]) {
+            setAllValues(mControls.mute[i], 0);
+            mDacMuted[i] = true;
+        }
+        // A muted volume leaves the attenuator where it is.
+        if (!channel.muted && mDacStep[i] != channel.step) {
+            mDacStep[i] = setAllValues(mControls.volume[i], channel.step) ? channel.step : -1;
+        }
+        if (!muted && mDacMuted[i]) {
+            setAllValues(mControls.mute[i], 1);
+            mDacMuted[i] = false;
+        }
+    }
+}
+
+bool DacPath::isAudibleLocked() const {
+    return !mDacMuted[0] || !mDacMuted[1];
 }
 
 void DacPath::setI2s1Locked(bool on) {

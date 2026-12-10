@@ -3,14 +3,15 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 
-// The parts of the HAL that are plain computation (sample conversion), kept
-// free of Android-only dependencies so that their unit tests run on the
-// host as well as on the device.
+// The parts of the HAL that are plain computation (sample conversion, the
+// DACs' volume steps), kept free of Android-only dependencies so that their
+// unit tests run on the host as well as on the device.
 cc_library_static {
     name: "libaudiohalp30",
     host_supported: true,
     vendor_available: true,
     srcs: [
+        "DacVolume.cpp",
         "PcmConverter.cpp",
     ],
     export_include_dirs: ["."],
@@ -139,13 +140,22 @@ cc_test {
     name: "audiohalp30_test",
     host_supported: true,
     srcs: [
+        "tests/DacVolumeTest.cpp",
         "tests/PcmConverterTest.cpp",
     ],
-    static_libs: ["libaudiohalp30"],
+    static_libs: [
+        "libaudiohalp30",
+        "libbase",
+        "liblog",
+    ],
+    data: [":p30_audio_policy_volumes"],
     cflags: [
         "-Wall",
         "-Wextra",
         "-Werror",
+        // DacVolumeTest evaluates the policy manager's volume arithmetic
+        // both unfused and fused, explicitly.
+        "-ffp-contract=off",
     ],
     test_suites: ["general-tests"],
     test_options: {

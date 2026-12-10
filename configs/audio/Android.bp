@@ -1,0 +1,11 @@
+//
+// SPDX-FileCopyrightText: The NyquistOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// The volume curves, for the audio HAL's unit test (the hardware volume
+// relies on the media curve).
+filegroup {
+    name: "p30_audio_policy_volumes",
+    srcs: ["audio_policy_volumes.xml"],
+}

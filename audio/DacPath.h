@@ -5,12 +5,14 @@
 
 #pragma once
 
+#include <array>
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
 
 #include <android-base/thread_annotations.h>
 
+#include "DacVolume.h"
 #include "alsa/UtilsAlsa.h"
 
 struct mixer;
@@ -32,6 +34,9 @@ namespace aidl::android::hardware::audio::core::p30 {
 //   unmute:  once the PCM runs, the DACs ramp up from mute
 //   release: DACs muted -> anti-pop switch open, DAC power off, I2S1 pins
 //   (the owner closes the PCM)
+//
+// The DACs' attenuators carry the hardware volume of bit-perfect playback.
+// A volume of zero mutes its DAC instead, with the same soft mute.
 class DacPath {
   public:
     // Opaque identity of a stream; only compared, never dereferenced.
@@ -67,7 +72,8 @@ class DacPath {
     // PCM still runs, right before closing it. No-op for non-owners.
     void release(Owner owner);
     // Sets the DAC attenuators if 'owner' owns the DAC (hardware volume of
-    // bit-perfect playback).
+    // bit-perfect playback): to the nearest 0.5 dB step, down to the
+    // attenuators' floor (-127.5 dB). A volume of 0.0 mutes its DAC.
     void setVolume(Owner owner, float left, float right);
 
   private:
@@ -81,6 +87,10 @@ class DacPath {
     void resolveLocked() REQUIRES(mLock);
     void setMutedLocked(bool muted) REQUIRES(mLock);
     void setVolumeLocked(float left, float right) REQUIRES(mLock);
+    // Brings the DACs' mutes and attenuators to what mMuted and mChannels
+    // ask for.
+    void applyLocked() REQUIRES(mLock);
+    bool isAudibleLocked() const REQUIRES(mLock);
     void setI2s1Locked(bool on) REQUIRES(mLock);
 
     // Serialises claimers, so that a stream waiting for the owner to yield
@@ -95,7 +105,16 @@ class DacPath {
     Controls mControls GUARDED_BY(mLock);
     Owner mOwner GUARDED_BY(mLock) = nullptr;
     bool mYieldRequested GUARDED_BY(mLock) = false;
+    // Whether the path is muted: from claim() to unmute(), and in release().
     bool mMuted GUARDED_BY(mLock) = true;
+    // What each DAC (left, right) is asked to do by the volume.
+    std::array<DacChannelSetting, 2> mChannels GUARDED_BY(mLock) = {
+            DacChannelSetting{.muted = false, .step = kDacVolumeMaxStep},
+            DacChannelSetting{.muted = false, .step = kDacVolumeMaxStep}};
+    // The state of the controls: whether each DAC's mute is on, and its
+    // attenuator step (-1 when unknown).
+    std::array<bool, 2> mDacMuted GUARDED_BY(mLock) = {false, false};
+    std::array<int, 2> mDacStep GUARDED_BY(mLock) = {-1, -1};
 };
 
 }  // namespace aidl::android::hardware::audio::core::p30
