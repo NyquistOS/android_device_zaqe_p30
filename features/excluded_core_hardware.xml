@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The NyquistOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!--
+     Features of the handheld core set (handheld_core_hardware.xml) that the
+     P30 does not have. It has no GNSS receiver and ships no network location
+     provider, so it has no way to report a location, and its only sensor is
+     the accelerometer. The camera is in excluded_camera_hardware.xml.
+-->
+<permissions>
+    <unavailable-feature name="android.hardware.location" />
+    <unavailable-feature name="android.hardware.location.network" />
+    <unavailable-feature name="android.hardware.sensor.compass" />
+</permissions>

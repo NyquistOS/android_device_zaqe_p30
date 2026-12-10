@@ -36,11 +36,11 @@ prebuilt_etc {
     ],
 }
 
-// The P30 has a built-in microphone and records from a headset's: declare
-// android.hardware.microphone, which apps that record require.
+// The handheld core set declares a location source and a compass, which
+// the P30 does not have: declare them unavailable.
 prebuilt_etc {
-    name: "p30_microphone_hardware.xml",
-    src: "microphone_hardware.xml",
+    name: "p30_excluded_core_hardware.xml",
+    src: "excluded_core_hardware.xml",
     filename_from_src: true,
     relative_install_path: "permissions",
     vendor: true,

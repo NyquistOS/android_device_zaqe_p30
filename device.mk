@@ -41,10 +41,6 @@ PRODUCT_USE_DYNAMIC_PARTITION_SIZE := true
 PRODUCT_PACKAGES += \
     com.nyquistos.hardware.audio
 
-# Recording: the built-in and the headset microphone (features/).
-PRODUCT_PACKAGES += \
-    p30_microphone_hardware.xml
-
 # Audio settings: the NyquistOS audio app (packages/apps/NyquistAudio) and
 # the framework's side of the DAC and microphone settings the core HAL
 # serves (IDac and IMic, audio/aidl).
@@ -62,15 +58,13 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/audio/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml \
     frameworks/av/services/audiopolicy/config/bluetooth_audio_policy_configuration_7_0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/bluetooth_audio_policy_configuration_7_0.xml \
     frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml \
-    frameworks/av/services/audiopolicy/config/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml \
-    frameworks/native/data/etc/android.hardware.audio.output.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.audio.output.xml
+    frameworks/av/services/audiopolicy/config/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml
 
 # Bluetooth: open HCI HAL over /dev/stpbt (connectivity/bluetooth).
 PRODUCT_PACKAGES += \
     android.hardware.bluetooth-service.p30
 
 PRODUCT_COPY_FILES += \
-    frameworks/native/data/etc/android.hardware.bluetooth.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth.xml \
     frameworks/native/data/etc/android.hardware.bluetooth_le.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth_le.xml
 
 # Camera: there is none. No camera app (PRODUCT_NO_CAMERA), no virtual
@@ -97,6 +91,19 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     android.hardware.fastboot-service.example_recovery \
     fastbootd
+
+# Features: the handheld core set, which also declares audio output,
+# Bluetooth, the accelerometer, the microphone, the touchscreen and both
+# screen orientations, without the features of it the P30 does not have
+# (features/): no location source (no GNSS, no network location provider)
+# and no compass. Its camera is excluded with the rest of the camera
+# (Camera, above). The other hardware features are declared with their
+# subsystem.
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/handheld_core_hardware.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/handheld_core_hardware.xml
+
+PRODUCT_PACKAGES += \
+    p30_excluded_core_hardware.xml
 
 # Gatekeeper / KeyMint: software implementations (no TEE in use).
 PRODUCT_PACKAGES += \
@@ -180,8 +187,6 @@ TARGET_SCREEN_WIDTH := 480
 PRODUCT_PACKAGES += \
     android.hardware.sensors-service.multihal \
     sensors.p30
-PRODUCT_COPY_FILES += \
-    frameworks/native/data/etc/android.hardware.sensor.accelerometer.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.accelerometer.xml
 
 # USB (LineageOS hardware/mediatek, open source)
 PRODUCT_PACKAGES += \
