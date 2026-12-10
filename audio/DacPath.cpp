@@ -194,14 +194,20 @@ void DacPath::unmute(Owner owner) {
     if (mOwner == owner) setMutedLocked(false);
 }
 
-void DacPath::release(Owner owner) {
+void DacPath::release(Owner owner, const std::function<void()>& closePcm) {
     {
         std::lock_guard guard(mLock);
-        if (mOwner != owner) return;
+        if (mOwner != owner) {
+            if (closePcm) closePcm();
+            return;
+        }
         const std::chrono::microseconds ramp = muteRampTimeLocked();
         setMutedLocked(true);
         std::this_thread::sleep_for(ramp);
         setI2s1Locked(false);
+        // Closed before a waiting claim() returns: the front end and the
+        // audio PLL are free when the next owner opens the PCM.
+        if (closePcm) closePcm();
         mOwner = nullptr;
     }
     mOwnerReleased.notify_all();

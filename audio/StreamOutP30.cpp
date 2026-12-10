@@ -34,6 +34,11 @@ namespace {
 // again.
 constexpr int kWriteRetries = 2;
 
+// After the front end failed to open, prepare or take data, how long the
+// stream plays into nothing before it tries again on its own (start()
+// tries at once). Every try muxes the I2S1 pins and takes the DAC.
+constexpr int64_t kReopenDelayNs = 1'000'000'000;
+
 int64_t nowNs() {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
@@ -132,6 +137,19 @@ bool StreamOutP30::openPcmLocked(bool preempt) {
     if (proxy.get() == nullptr) {
         LOG(ERROR) << __func__ << ": cannot open the DAC front end";
         mDacPath->release(this);
+        mReopenAfterNs = nowNs() + kReopenDelayNs;
+        return false;
+    }
+    // Prepared here rather than by the first write, which would only fail
+    // and leave the stream writing into a PCM that never runs. The front
+    // end takes the audio PLL here: the kernel refuses (-EBUSY) a rate of
+    // the other family (44.1 kHz or 48 kHz multiples) while another stream
+    // holds the PLL.
+    if (pcm_prepare(proxy.get()->pcm) != 0) {
+        LOG(ERROR) << __func__ << ": cannot prepare the DAC front end at " << mSampleRate
+                   << " Hz: " << pcm_get_error(proxy.get()->pcm);
+        mDacPath->release(this, [&proxy] { proxy = alsa::DeviceProxy(); });
+        mReopenAfterNs = nowNs() + kReopenDelayNs;
         return false;
     }
     mAlsaDeviceProxies.push_back(std::move(proxy));
@@ -146,9 +164,8 @@ void StreamOutP30::closePcmLocked() {
     // PCM starts with the latest volume.
     mDeferredVolume.reset();
     // Muted, and the I2S1 pins released, while the PCM still runs; then
-    // closed.
-    mDacPath->release(this);
-    mAlsaDeviceProxies.clear();
+    // closed, before the DAC goes to another stream.
+    mDacPath->release(this, [this] { mAlsaDeviceProxies.clear(); });
     mUnmuted = false;
     mFramesSinceOpen = 0;
 }
@@ -175,10 +192,16 @@ void StreamOutP30::closePcmLocked() {
         }
         // Back on the jack, or the DAC is free again: take it, without
         // taking it from a stream that holds it.
-        if (!hasPcmLocked() && mJackRouted) openPcmLocked(false /*preempt*/);
-        if (hasPcmLocked()) {
+        if (!hasPcmLocked() && mJackRouted && nowNs() >= mReopenAfterNs) {
+            openPcmLocked(false /*preempt*/);
+        }
+        if (hasPcmLocked() && !writeLocked(buffer, frameCount)) {
+            // The front end does not take data: play into nothing rather
+            // than spin on a PCM that does not run.
+            closePcmLocked();
+            mReopenAfterNs = nowNs() + kReopenDelayNs;
+        } else if (hasPcmLocked()) {
             mPacing = false;
-            writeLocked(buffer, frameCount);
             alsa_device_proxy* proxy = mAlsaDeviceProxies.front().get();
             if (!mUnmuted && proxy->pcm != nullptr &&
                 mFramesSinceOpen >= pcm_get_buffer_size(proxy->pcm) / 2) {
@@ -200,7 +223,7 @@ void StreamOutP30::closePcmLocked() {
     return ::android::OK;
 }
 
-void StreamOutP30::writeLocked(void* buffer, size_t frameCount) {
+bool StreamOutP30::writeLocked(void* buffer, size_t frameCount) {
     alsa_device_proxy* proxy = mAlsaDeviceProxies.front().get();
     const float gain = mGain;
     const size_t pcmFrameSize = mConverter->pcmFrameSize();
@@ -219,12 +242,17 @@ void StreamOutP30::writeLocked(void* buffer, size_t frameCount) {
         alsa::applyGain(pcmData, gain, bytes, mPcmConfig.format, mPcmConfig.channels);
         if (int ret = proxy_write_with_retries(proxy, pcmData, bytes, mReadWriteRetries);
             ret != 0) {
-            LOG(WARNING) << __func__ << ": write failed: " << ret;
+            // Underruns have been recovered from by now (tinyalsa prepares
+            // the PCM again): this one does not go away.
+            LOG(ERROR) << __func__ << ": write failed: " << ret << ": "
+                       << pcm_get_error(proxy->pcm);
+            return false;
         }
         mFramesSinceOpen += frames;
         in += frames * mConverter->streamFrameSize();
         frameCount -= frames;
     }
+    return true;
 }
 
 void StreamOutP30::updatePositionLocked() {
@@ -361,6 +389,8 @@ ndk::ScopedAStatus StreamOutP30::setConnectedDevices(const ConnectedDevices& dev
     }
     const bool jackRouted = std::any_of(devices.begin(), devices.end(), isJack);
     std::lock_guard guard(mLock);
+    // Routed anew: the front end may well open now.
+    if (jackRouted && !mJackRouted) mReopenAfterNs = 0;
     mJackRouted = jackRouted;
     // Unrouted from the jack (unplugged, or rerouted by the policy manager):
     // let go of the DAC right away, other streams may need it.

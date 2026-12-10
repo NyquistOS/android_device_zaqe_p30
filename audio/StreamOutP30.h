@@ -76,7 +76,8 @@ class StreamOutP30 final : public StreamOut, public StreamAlsaBase {
     bool openPcmLocked(bool preempt) REQUIRES(mLock);
     void closePcmLocked() REQUIRES(mLock);
     bool hasPcmLocked() const REQUIRES(mLock) { return !mAlsaDeviceProxies.empty(); }
-    void writeLocked(void* buffer, size_t frameCount) REQUIRES(mLock);
+    // False if the PCM does not take the data.
+    bool writeLocked(void* buffer, size_t frameCount) REQUIRES(mLock);
     // Tells mDeferredVolume where the PCM stands.
     void updatePositionLocked() REQUIRES(mLock);
     StereoVolume hwVolumeLocked() const REQUIRES(mLock);
@@ -103,6 +104,9 @@ class StreamOutP30 final : public StreamOut, public StreamAlsaBase {
     bool mUnmuted GUARDED_BY(mLock) = false;
     uint64_t mFramesSinceOpen GUARDED_BY(mLock) = 0;
     std::vector<float> mHwVolumes GUARDED_BY(mLock);
+    // CLOCK_MONOTONIC time before which transfer() does not try to open
+    // the PCM again, after it failed.
+    int64_t mReopenAfterNs GUARDED_BY(mLock) = 0;
 
     // Real-time consumption without a PCM; worker thread only.
     bool mPacing = false;

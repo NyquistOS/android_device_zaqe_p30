@@ -9,6 +9,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include <functional>
 #include <mutex>
 
 #include <android-base/thread_annotations.h>
@@ -33,13 +34,19 @@ namespace aidl::android::hardware::audio::core::p30 {
 //
 // Every output stream of the primary module plays through the same front
 // end, so the DAC has at most one owner. A stream claims it before opening
-// the PCM and releases it before closing the PCM:
+// the PCM and closes the PCM as it releases it:
 //
 //   claim:   DACs muted -> I2S1 pins muxed
-//   (the owner opens the PCM and starts writing; DAPM powers the path)
+//   (the owner opens and prepares the PCM and starts writing; DAPM powers
+//   the path)
 //   unmute:  once the PCM runs, the DACs ramp up from mute
-//   release: DACs muted, ramped down -> I2S1 pins released
-//   (the owner closes the PCM)
+//   release: DACs muted, ramped down -> I2S1 pins released -> the owner's
+//            PCM closed -> the DAC free for the next owner
+//
+// The next owner thus never opens the front end while the previous one
+// still holds it, nor while the audio PLL still runs at the previous
+// owner's rate family (the kernel refuses a prepare at the other family
+// with -EBUSY while a stream holds the PLL).
 //
 // The DACs' attenuators carry the hardware volume of bit-perfect playback.
 // A volume of zero mutes its DAC instead, with the same soft mute.
@@ -78,10 +85,12 @@ class DacPath {
     bool shouldYield(Owner owner);
     // Unmutes the DACs; called by the owner once its PCM runs.
     void unmute(Owner owner);
-    // Mutes the DACs, waits for their soft mute (muteRampTime()), and
-    // releases the I2S1 pins. Called by the owner while its PCM still runs,
-    // right before closing it. No-op for non-owners.
-    void release(Owner owner);
+    // Mutes the DACs, waits for their soft mute (muteRampTime()), releases
+    // the I2S1 pins and runs 'closePcm', which closes the owner's PCM,
+    // before another stream can claim the DAC. Called by the owner while
+    // its PCM still runs. For non-owners, only runs 'closePcm'.
+    // 'closePcm' must not call back into the DacPath.
+    void release(Owner owner, const std::function<void()>& closePcm = nullptr);
     // How long release() would wait for the soft mute now: the ramp from
     // the louder audible DAC's attenuation, at most kMaxMuteRamp. Zero for
     // non-owners and while muted.
