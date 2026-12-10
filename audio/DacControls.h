@@ -10,7 +10,7 @@
 #include <aidl/vendor/nyquist/hardware/audio/dac/DacSettings.h>
 #include <aidl/vendor/nyquist/hardware/audio/dac/DacStatus.h>
 
-#include "DacMixer.h"
+#include "CardMixer.h"
 
 namespace aidl::android::hardware::audio::core::p30 {
 
@@ -28,20 +28,20 @@ namespace aidl::android::hardware::audio::core::p30 {
 // THD coefficients are written before the compensation is switched on.
 // Returns false, with the control that failed in 'error', at the first
 // failure.
-bool writeDacSettings(DacMixer& mixer,
+bool writeDacSettings(CardMixer& mixer,
                       const ::aidl::vendor::nyquist::hardware::audio::dac::DacSettings& settings,
                       std::string* error);
 
 // Reads all of the settings back. Coefficients that are all zero, with the
 // default symmetry, are no custom filter: that is what the driver holds
 // until one is loaded.
-bool readDacSettings(DacMixer& mixer,
+bool readDacSettings(CardMixer& mixer,
                      ::aidl::vendor::nyquist::hardware::audio::dac::DacSettings* settings,
                      std::string* error);
 
 // Lock and measured rate. Controls that cannot be read count as unlocked
 // and unknown.
-::aidl::vendor::nyquist::hardware::audio::dac::DacStatus readDacStatus(DacMixer& mixer);
+::aidl::vendor::nyquist::hardware::audio::dac::DacStatus readDacStatus(CardMixer& mixer);
 
 // Names of the controls, for the tests' model of the driver.
 namespace dac_controls {

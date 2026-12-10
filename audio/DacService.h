@@ -15,7 +15,7 @@
 #include <aidl/vendor/nyquist/hardware/audio/dac/BnDac.h>
 #include <android-base/thread_annotations.h>
 
-#include "DacMixer.h"
+#include "CardMixer.h"
 #include "DacStore.h"
 #include "PowerDownDelay.h"
 
@@ -33,7 +33,7 @@ class DacService final : public ::aidl::vendor::nyquist::hardware::audio::dac::B
     // (DacPath::reconfigure()).
     using Reconfigure = std::function<void(const std::function<void()>&)>;
 
-    DacService(std::shared_ptr<DacMixer> mixer, std::shared_ptr<PowerDownDelay> powerDownDelay,
+    DacService(std::shared_ptr<CardMixer> mixer, std::shared_ptr<PowerDownDelay> powerDownDelay,
                DacStore store, Reconfigure reconfigure);
     ~DacService() override;
 
@@ -97,7 +97,7 @@ class DacService final : public ::aidl::vendor::nyquist::hardware::audio::dac::B
     static void onCallbackDied(void* cookie);
     void removeDeadCallbacks();
 
-    const std::shared_ptr<DacMixer> mMixer;
+    const std::shared_ptr<CardMixer> mMixer;
     const std::shared_ptr<PowerDownDelay> mPowerDownDelay;
     const DacStore mStore;
     const Reconfigure mReconfigure;

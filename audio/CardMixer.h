@@ -11,10 +11,10 @@
 namespace aidl::android::hardware::audio::core::p30 {
 
 // The mixer controls of the sound card, by name: tinyalsa on the device
-// (TinyAlsaDacMixer), a model of the driver in the tests.
-class DacMixer {
+// (TinyAlsaCardMixer), models of the drivers in the tests.
+class CardMixer {
   public:
-    virtual ~DacMixer() = default;
+    virtual ~CardMixer() = default;
 
     // All values of an integer or boolean control. False if the control is
     // missing or cannot be read.

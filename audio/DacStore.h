@@ -12,6 +12,8 @@
 #include <aidl/vendor/nyquist/hardware/audio/dac/DacSettings.h>
 #include <aidl/vendor/nyquist/hardware/audio/dac/Preset.h>
 
+#include "StoreFile.h"
+
 namespace aidl::android::hardware::audio::core::p30 {
 
 // The kernel's power-down delay of a DAI link (snd_soc_core pmdown_time).
@@ -38,11 +40,10 @@ std::string dacStateToJson(const DacState& state);
 bool dacStateFromJson(const std::string& json, DacState* state, std::string* error,
                       std::vector<std::string>* warnings = nullptr);
 
-// The state in a file, replaced atomically on every save: a crash or a
-// power loss leaves either the old or the new file.
+// The state in a StoreFile.
 class DacStore {
   public:
-    explicit DacStore(std::string path) : mPath(std::move(path)) {}
+    explicit DacStore(std::string path) : mFile(std::move(path), kMaxFileSize) {}
 
     // The stored state, or the defaults if there is none. A file that
     // cannot be read is kept next to it with the suffix ".bad" for
@@ -50,10 +51,14 @@ class DacStore {
     DacState load() const;
     bool save(const DacState& state) const;
 
-    const std::string& path() const { return mPath; }
+    const std::string& path() const { return mFile.path(); }
 
   private:
-    const std::string mPath;
+    // Bigger than any state the HAL writes (64 presets with custom filters
+    // are about 300 KiB).
+    static constexpr size_t kMaxFileSize = 4 << 20;
+
+    const StoreFile mFile;
 };
 
 }  // namespace aidl::android::hardware::audio::core::p30

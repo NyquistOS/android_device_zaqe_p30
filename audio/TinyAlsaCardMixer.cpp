@@ -3,23 +3,23 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-#define LOG_TAG "AHAL_P30_DacMixer"
+#define LOG_TAG "AHAL_P30_CardMixer"
 
 #include <android-base/logging.h>
 #include <tinyalsa/mixer.h>
 
-#include "TinyAlsaDacMixer.h"
+#include "TinyAlsaCardMixer.h"
 
 namespace aidl::android::hardware::audio::core::p30 {
 
-TinyAlsaDacMixer::TinyAlsaDacMixer(int card) : mCard(card) {}
+TinyAlsaCardMixer::TinyAlsaCardMixer(int card) : mCard(card) {}
 
-TinyAlsaDacMixer::~TinyAlsaDacMixer() {
+TinyAlsaCardMixer::~TinyAlsaCardMixer() {
     std::lock_guard guard(mLock);
     if (mMixer != nullptr) mixer_close(mMixer);
 }
 
-struct mixer_ctl* TinyAlsaDacMixer::ctlLocked(const std::string& name) {
+struct mixer_ctl* TinyAlsaCardMixer::ctlLocked(const std::string& name) {
     if (mMixer == nullptr) {
         // Opened on first use, and again after a failure: the card may come
         // up after the HAL.
@@ -39,7 +39,7 @@ struct mixer_ctl* TinyAlsaDacMixer::ctlLocked(const std::string& name) {
     return ctl;
 }
 
-bool TinyAlsaDacMixer::getValues(const std::string& name, std::vector<long>* values) {
+bool TinyAlsaCardMixer::getValues(const std::string& name, std::vector<long>* values) {
     std::lock_guard guard(mLock);
     struct mixer_ctl* ctl = ctlLocked(name);
     if (ctl == nullptr) return false;
@@ -54,7 +54,7 @@ bool TinyAlsaDacMixer::getValues(const std::string& name, std::vector<long>* val
     return true;
 }
 
-bool TinyAlsaDacMixer::setValues(const std::string& name, const std::vector<long>& values) {
+bool TinyAlsaCardMixer::setValues(const std::string& name, const std::vector<long>& values) {
     std::lock_guard guard(mLock);
     struct mixer_ctl* ctl = ctlLocked(name);
     if (ctl == nullptr) return false;
@@ -72,7 +72,7 @@ bool TinyAlsaDacMixer::setValues(const std::string& name, const std::vector<long
     return true;
 }
 
-bool TinyAlsaDacMixer::getEnum(const std::string& name, std::string* value) {
+bool TinyAlsaCardMixer::getEnum(const std::string& name, std::string* value) {
     std::lock_guard guard(mLock);
     struct mixer_ctl* ctl = ctlLocked(name);
     if (ctl == nullptr || mixer_ctl_get_type(ctl) != MIXER_CTL_TYPE_ENUM) return false;
@@ -86,7 +86,7 @@ bool TinyAlsaDacMixer::getEnum(const std::string& name, std::string* value) {
     return true;
 }
 
-bool TinyAlsaDacMixer::setEnum(const std::string& name, const std::string& value) {
+bool TinyAlsaCardMixer::setEnum(const std::string& name, const std::string& value) {
     std::lock_guard guard(mLock);
     struct mixer_ctl* ctl = ctlLocked(name);
     if (ctl == nullptr || mixer_ctl_get_type(ctl) != MIXER_CTL_TYPE_ENUM) return false;

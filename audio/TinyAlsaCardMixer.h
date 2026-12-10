@@ -12,7 +12,7 @@
 
 #include <android-base/thread_annotations.h>
 
-#include "DacMixer.h"
+#include "CardMixer.h"
 
 struct mixer;
 struct mixer_ctl;
@@ -21,12 +21,12 @@ namespace aidl::android::hardware::audio::core::p30 {
 
 // The controls of a sound card through tinyalsa, with a mixer handle of its
 // own. Thread-safe.
-class TinyAlsaDacMixer final : public DacMixer {
+class TinyAlsaCardMixer final : public CardMixer {
   public:
-    explicit TinyAlsaDacMixer(int card);
-    ~TinyAlsaDacMixer() override;
-    TinyAlsaDacMixer(const TinyAlsaDacMixer&) = delete;
-    TinyAlsaDacMixer& operator=(const TinyAlsaDacMixer&) = delete;
+    explicit TinyAlsaCardMixer(int card);
+    ~TinyAlsaCardMixer() override;
+    TinyAlsaCardMixer(const TinyAlsaCardMixer&) = delete;
+    TinyAlsaCardMixer& operator=(const TinyAlsaCardMixer&) = delete;
 
     bool getValues(const std::string& name, std::vector<long>* values) override;
     bool setValues(const std::string& name, const std::vector<long>& values) override;

@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-#include "DacMixer.h"
+#include "CardMixer.h"
 
 namespace aidl::android::hardware::audio::core::p30 {
 
@@ -19,7 +19,7 @@ namespace aidl::android::hardware::audio::core::p30 {
 // its reset values and its rules: "FIR Filter Shape" takes "Custom" only
 // once both coefficient stages have been written; status controls are
 // read-only.
-class FakeDacMixer final : public DacMixer {
+class FakeDacMixer final : public CardMixer {
   public:
     FakeDacMixer();
 

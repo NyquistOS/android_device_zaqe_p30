@@ -7,8 +7,6 @@
 
 #include <algorithm>
 #include <chrono>
-#include <cstdio>
-#include <fstream>
 #include <string>
 #include <thread>
 
@@ -16,17 +14,15 @@
 #include <tinyalsa/mixer.h>
 
 #include "DacPath.h"
+#include "SoundCard.h"
 
 namespace aidl::android::hardware::audio::core::p30 {
 
 namespace {
 
-constexpr char kCardName[] = "mt-snd-card";
-constexpr char kCardId[] = "[mtsndcard";
 constexpr char kPcmStreamName[] = "Deep_Buffer_PLayback";
 
-// Fallbacks match the dai_link order of the P30 kernel.
-constexpr int kDefaultCard = 0;
+// The fallback matches the dai_link order of the P30 kernel.
 constexpr int kDefaultDevice = 8;
 
 // Controls of the card. The DAC controls are the ES9018K2M component's, with
@@ -45,37 +41,6 @@ constexpr const char* kVolumeCtls[2] = {"DAC Left Digital Playback Volume",
 // buffer (about 43 ms), and then waits for its soft mute (at most
 // DacPath::kMaxMuteRamp).
 constexpr auto kYieldTimeout = std::chrono::milliseconds(1000);
-
-int findCard() {
-    std::ifstream cards("/proc/asound/cards");
-    std::string line;
-    while (std::getline(cards, line)) {
-        int card;
-        if (std::sscanf(line.c_str(), " %d [", &card) != 1) continue;
-        if (line.find(kCardId) != std::string::npos ||
-            line.find(kCardName) != std::string::npos) {
-            return card;
-        }
-    }
-    LOG(WARNING) << __func__ << ": " << kCardName << " not listed, using card " << kDefaultCard;
-    return kDefaultCard;
-}
-
-int findPcm(int card) {
-    std::ifstream pcms("/proc/asound/pcm");
-    std::string line;
-    while (std::getline(pcms, line)) {
-        int c, d;
-        if (std::sscanf(line.c_str(), "%d-%d:", &c, &d) != 2 || c != card) continue;
-        if (line.find(kPcmStreamName) != std::string::npos &&
-            line.find("playback") != std::string::npos) {
-            return d;
-        }
-    }
-    LOG(WARNING) << __func__ << ": " << kPcmStreamName << " not listed, using device "
-                 << kDefaultDevice;
-    return kDefaultDevice;
-}
 
 struct mixer_ctl* getCtl(struct mixer* mixer, const char* name) {
     struct mixer_ctl* ctl = mixer_get_ctl_by_name(mixer, name);
@@ -120,8 +85,8 @@ DacPath::~DacPath() {
 void DacPath::resolveLocked() {
     if (mResolved) return;
     mResolved = true;
-    mCard = findCard();
-    mDevice = findPcm(mCard);
+    mCard = findSoundCard();
+    mDevice = findSoundPcm(mCard, kPcmStreamName, false /*capture*/, kDefaultDevice);
     LOG(INFO) << __func__ << ": DAC front end is card " << mCard << " device " << mDevice;
     mMixer = mixer_open(mCard);
     if (mMixer == nullptr) {

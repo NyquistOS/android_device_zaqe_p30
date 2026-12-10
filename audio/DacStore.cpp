@@ -5,18 +5,11 @@
 
 #define LOG_TAG "AHAL_P30_DacStore"
 
-#include <fcntl.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
-#include <cerrno>
-#include <cstring>
 #include <memory>
 #include <set>
 
-#include <android-base/file.h>
 #include <android-base/logging.h>
-#include <android-base/unique_fd.h>
 #include <aidl/vendor/nyquist/hardware/audio/dac/IDac.h>
 #include <android/binder_enums.h>
 #include <json/json.h>
@@ -39,9 +32,6 @@ namespace aidl::android::hardware::audio::core::p30 {
 namespace {
 
 constexpr int kFormatVersion = 1;
-// Bigger than any state the HAL writes (64 presets with custom filters
-// are about 300 KiB): a guard against a runaway file, not a limit.
-constexpr off_t kMaxFileSize = 4 << 20;
 // Ids the HAL makes up for user presets (see DacService).
 constexpr size_t kUserIdLength = 34;  // "u-" and 32 hex digits
 
@@ -295,60 +285,18 @@ bool dacStateFromJson(const std::string& text, DacState* state, std::string* err
 }
 
 DacState DacStore::load() const {
-    ::android::base::unique_fd fd(TEMP_FAILURE_RETRY(open(mPath.c_str(), O_RDONLY | O_CLOEXEC)));
-    if (fd.get() < 0) {
-        if (errno != ENOENT) PLOG(ERROR) << __func__ << ": cannot open " << mPath;
-        return {};
-    }
-    struct stat st;
-    std::string text;
-    std::string error;
-    std::vector<std::string> warnings;
     DacState state;
-    if (fstat(fd.get(), &st) != 0 || st.st_size > kMaxFileSize) {
-        error = "unreadable or too large";
-    } else if (!::android::base::ReadFdToString(fd.get(), &text)) {
-        error = std::string("cannot read: ") + strerror(errno);
-    } else if (dacStateFromJson(text, &state, &error, &warnings)) {
-        for (const auto& warning : warnings) LOG(WARNING) << mPath << ": " << warning;
-        return state;
-    }
-    LOG(ERROR) << __func__ << ": " << mPath << ": " << error << "; starting from the defaults";
-    const std::string bad = mPath + ".bad";
-    if (rename(mPath.c_str(), bad.c_str()) != 0) {
-        PLOG(ERROR) << __func__ << ": cannot keep " << mPath << " as " << bad;
-    }
-    return {};
+    const bool loaded = mFile.load([&](const std::string& text, std::string* error) {
+        std::vector<std::string> warnings;
+        if (!dacStateFromJson(text, &state, error, &warnings)) return false;
+        for (const auto& warning : warnings) LOG(WARNING) << mFile.path() << ": " << warning;
+        return true;
+    });
+    return loaded ? state : DacState{};
 }
 
 bool DacStore::save(const DacState& state) const {
-    const std::string text = dacStateToJson(state);
-    const std::string tmp = mPath + ".tmp";
-    ::android::base::unique_fd fd(TEMP_FAILURE_RETRY(
-            open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0660)));
-    if (fd.get() < 0) {
-        PLOG(ERROR) << __func__ << ": cannot create " << tmp;
-        return false;
-    }
-    if (!::android::base::WriteStringToFd(text, fd.get()) || fsync(fd.get()) != 0) {
-        PLOG(ERROR) << __func__ << ": cannot write " << tmp;
-        unlink(tmp.c_str());
-        return false;
-    }
-    fd.reset();
-    if (rename(tmp.c_str(), mPath.c_str()) != 0) {
-        PLOG(ERROR) << __func__ << ": cannot replace " << mPath;
-        unlink(tmp.c_str());
-        return false;
-    }
-    // Make the rename itself durable.
-    const std::string dir = ::android::base::Dirname(mPath);
-    ::android::base::unique_fd dirFd(
-            TEMP_FAILURE_RETRY(open(dir.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC)));
-    if (dirFd.get() < 0 || fsync(dirFd.get()) != 0) {
-        PLOG(WARNING) << __func__ << ": cannot sync " << dir;
-    }
-    return true;
+    return mFile.save(dacStateToJson(state));
 }
 
 }  // namespace aidl::android::hardware::audio::core::p30

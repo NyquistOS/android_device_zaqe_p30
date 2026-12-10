@@ -30,7 +30,7 @@ constexpr long kAutomuteLevelOffset = -DacSettings::AUTOMUTE_LEVEL_MIN_DB;
 
 class Writer {
   public:
-    Writer(DacMixer& mixer, std::string* error) : mMixer(mixer), mError(error) {}
+    Writer(CardMixer& mixer, std::string* error) : mMixer(mixer), mError(error) {}
 
     bool values(const char* name, std::vector<long> values) {
         if (mMixer.setValues(name, values)) return true;
@@ -52,13 +52,13 @@ class Writer {
         return false;
     }
 
-    DacMixer& mMixer;
+    CardMixer& mMixer;
     std::string* mError;
 };
 
 class Reader {
   public:
-    Reader(DacMixer& mixer, std::string* error) : mMixer(mixer), mError(error) {}
+    Reader(CardMixer& mixer, std::string* error) : mMixer(mixer), mError(error) {}
 
     bool values(const char* name, size_t count, std::vector<long>* values) {
         if (mMixer.getValues(name, values) && values->size() == count) return true;
@@ -92,7 +92,7 @@ class Reader {
         return false;
     }
 
-    DacMixer& mMixer;
+    CardMixer& mMixer;
     std::string* mError;
 };
 
@@ -118,7 +118,7 @@ bool writeCustomFilter(Writer& w, const std::optional<CustomFilter>& filter) {
 
 }  // namespace
 
-bool writeDacSettings(DacMixer& mixer, const DacSettings& s, std::string* error) {
+bool writeDacSettings(CardMixer& mixer, const DacSettings& s, std::string* error) {
     Writer w(mixer, error);
     const bool custom = s.filterShape == FilterShape::CUSTOM;
     // Leave CUSTOM before its coefficients change, select it after.
@@ -146,7 +146,7 @@ bool writeDacSettings(DacMixer& mixer, const DacSettings& s, std::string* error)
            w.values(kBalance, {s.leftLevel, s.rightLevel});
 }
 
-bool readDacSettings(DacMixer& mixer, DacSettings* settings, std::string* error) {
+bool readDacSettings(CardMixer& mixer, DacSettings* settings, std::string* error) {
     Reader r(mixer, error);
     DacSettings s;
     std::vector<long> balance, stage1, stage2;
@@ -186,7 +186,7 @@ bool readDacSettings(DacMixer& mixer, DacSettings* settings, std::string* error)
     return true;
 }
 
-DacStatus readDacStatus(DacMixer& mixer) {
+DacStatus readDacStatus(CardMixer& mixer) {
     DacStatus status;
     std::vector<long> values;
     status.leftLocked = mixer.getValues(kLeftLock, &values) && !values.empty() && values[0] != 0;

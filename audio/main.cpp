@@ -22,7 +22,7 @@
 #include "DacService.h"
 #include "ModuleP30.h"
 #include "PowerDownDelay.h"
-#include "TinyAlsaDacMixer.h"
+#include "TinyAlsaCardMixer.h"
 #include "core-impl/AudioPolicyConfigXmlConverter.h"
 #include "core-impl/ChildInterface.h"
 #include "core-impl/Config.h"
@@ -37,7 +37,7 @@ using aidl::android::hardware::audio::core::p30::DacStore;
 using aidl::android::hardware::audio::core::p30::i2s1PowerDownDelayFiles;
 using aidl::android::hardware::audio::core::p30::ModuleP30;
 using aidl::android::hardware::audio::core::p30::SysfsPowerDownDelay;
-using aidl::android::hardware::audio::core::p30::TinyAlsaDacMixer;
+using aidl::android::hardware::audio::core::p30::TinyAlsaCardMixer;
 
 namespace {
 
@@ -99,7 +99,7 @@ int main() {
     // the user's settings of them, applied before any stream can start.
     auto dacPath = std::make_shared<DacPath>();
     auto dac = ndk::SharedRefBase::make<DacService>(
-            std::make_shared<TinyAlsaDacMixer>(dacPath->getDeviceProfile().card),
+            std::make_shared<TinyAlsaCardMixer>(dacPath->getDeviceProfile().card),
             std::make_shared<SysfsPowerDownDelay>(i2s1PowerDownDelayFiles()),
             DacStore(kDacStorePath),
             [dacPath](const std::function<void()>& change) { dacPath->reconfigure(change); });

@@ -35,6 +35,25 @@ cc_library_static {
 // and their presets, applied through the driver's controls and stored in
 // /data/vendor/audio_dac. Everything but the tinyalsa mixer, so that the
 // service runs in the host tests against a model of the driver.
+// The file in which the HAL's settings services keep their state.
+cc_library_static {
+    name: "libaudiohalp30store",
+    host_supported: true,
+    vendor_available: true,
+    srcs: ["StoreFile.cpp"],
+    export_include_dirs: ["."],
+    shared_libs: [
+        "libbase",
+        "liblog",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wthread-safety",
+    ],
+}
+
 cc_library_static {
     name: "libaudiohalp30dac",
     host_supported: true,
@@ -47,6 +66,7 @@ cc_library_static {
         "PowerDownDelay.cpp",
     ],
     export_include_dirs: ["."],
+    static_libs: ["libaudiohalp30store"],
     shared_libs: [
         "libbase",
         "libbinder_ndk",
@@ -82,8 +102,9 @@ cc_binary {
     srcs: [
         "DacPath.cpp",
         "ModuleP30.cpp",
+        "SoundCard.cpp",
         "StreamOutP30.cpp",
-        "TinyAlsaDacMixer.cpp",
+        "TinyAlsaCardMixer.cpp",
         "main.cpp",
     ],
     // The stream headers include "alsa/UtilsAlsa.h" relative to the
@@ -92,6 +113,7 @@ cc_binary {
     static_libs: [
         "libaudiohalp30",
         "libaudiohalp30dac",
+        "libaudiohalp30store",
         "libaudioserviceexampleimpl",
     ],
     shared_libs: [
@@ -194,7 +216,10 @@ cc_test {
         "tests/DacStoreTest.cpp",
         "tests/FakeDacMixer.cpp",
     ],
-    static_libs: ["libaudiohalp30dac"],
+    static_libs: [
+        "libaudiohalp30dac",
+        "libaudiohalp30store",
+    ],
     shared_libs: [
         "libbase",
         "libbinder_ndk",

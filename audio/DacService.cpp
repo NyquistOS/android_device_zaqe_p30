@@ -46,7 +46,7 @@ bool onlyLevelsDiffer(const DacSettings& a, DacSettings b) {
 
 }  // namespace
 
-DacService::DacService(std::shared_ptr<DacMixer> mixer,
+DacService::DacService(std::shared_ptr<CardMixer> mixer,
                        std::shared_ptr<PowerDownDelay> powerDownDelay, DacStore store,
                        Reconfigure reconfigure)
     : mMixer(std::move(mixer)),
