@@ -1,0 +1,2 @@
+# The audio policy manager reads whether bit-perfect playback is implicit.
+get_prop(audioserver, nyquist_bitperfect_prop)

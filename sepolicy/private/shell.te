@@ -1,2 +1,4 @@
 # setprop of the DSD decoder options from adb shell.
 set_prop(shell, nyquist_dsd_prop)
+# setprop of implicit bit-perfect playback from adb shell.
+set_prop(shell, nyquist_bitperfect_prop)

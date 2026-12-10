@@ -4,3 +4,7 @@ persist.nyquist.dsd.filter_bandwidth  u:object_r:nyquist_dsd_prop:s0 exact enum 
 persist.nyquist.dsd.output_rate       u:object_r:nyquist_dsd_prop:s0 exact enum 176400 88200
 persist.nyquist.dsd.gain_db           u:object_r:nyquist_dsd_prop:s0 exact enum 6 3 0
 persist.nyquist.dsd.channels          u:object_r:nyquist_dsd_prop:s0 exact enum stereo source
+
+# Implicit bit-perfect playback (frameworks/av AudioPolicyManager), a bool.
+# Otherwise audio_prop, which apps may not set.
+persist.audio.bitperfect.implicit     u:object_r:nyquist_bitperfect_prop:s0 exact bool

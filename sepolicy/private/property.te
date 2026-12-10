@@ -1,2 +1,4 @@
 # Options of the DSD to PCM conversion of c2.android.dsd.decoder, set by the NyquistOS settings.
 system_internal_prop(nyquist_dsd_prop)
+# Implicit bit-perfect playback (AudioPolicyManager), set by the NyquistOS audio settings.
+system_internal_prop(nyquist_bitperfect_prop)
