@@ -25,6 +25,13 @@
          /sys/class/switch/h2w. -->
     <bool name="config_useDevInputEventForAudioJack">true</bool>
 
+    <!-- No loudspeaker: the headphone jack is the only built-in output. The
+         media router still publishes a built-in speaker route as a
+         placeholder while nothing is connected; mark it as never suitable
+         for playback, and report no speaker near-ultrasound support. -->
+    <integer name="config_mediaRouter_builtInSpeakerSuitability">2</integer>
+    <bool name="config_supportSpeakerNearUltrasound">false</bool>
+
     <!-- The panel is 480x854; keep the default rounded-corner and cutout
          values (none). -->
 </resources>
