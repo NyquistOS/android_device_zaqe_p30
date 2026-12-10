@@ -2,7 +2,8 @@
 
 The ZAQE P30 is a MediaTek MT6765 (Helio P35) digital audio player with two
 ES9018K2M DACs (one per channel), a 480x854 ILI9806E DSI panel, a rotary
-volume wheel, eMMC + microSD, and no modem or camera in use.
+volume wheel, eMMC + microSD, and one analog microphone. It has no modem,
+camera, NFC or loudspeaker.
 
 This tree builds clean LineageOS. The only proprietary components are the
 graphics blobs listed in `proprietary-files.txt` (PowerVR GE8320 userspace,
@@ -18,9 +19,13 @@ read-only and nothing writes to it (see `BLOBS.md`).
 1. **Boot** on the MediaTek 6.6 kernel (prebuilt from
    `NyquistOS/android_kernel_zaqe_mt6765` + `-modules`, stored in
    `device/zaqe/p30-kernel`), stock preloader and LK.
-2. **Android Common Kernel** with clean drivers (audio AFE, ES9018K2M,
-   V4L2 video decoder), replacing the MediaTek kernel.
-3. **TF-A + U-Boot** replacing the MediaTek ATF and LK.
+2. **Android Common Kernel** (android17-6.18) with clean drivers (audio
+   AFE, ES9018K2M, V4L2 video decoder), replacing the MediaTek kernel, first
+   booted on the stock bootloaders.
+3. **TF-A + U-Boot** replacing the MediaTek ATF and LK, brought up before
+   the kernel's power management: suspend uses standard PSCI and Vcore DVFS
+   the upstream DVFSRC driver, both served by our TF-A, so the kernel
+   carries no MediaTek SiP code. Then suspend and DVFS in the kernel.
 4. **Trusty TEE** as BL32 next to TF-A: hardware-backed KeyMint,
    gatekeeper and secure storage on eMMC RPMB, replacing the software
    (non-secure) KeyMint and gatekeeper used until then. The stock BSP has
@@ -47,7 +52,9 @@ audio provider), and the AOSP effect HAL with its effect libraries.
   device: plugging headphones, a headset or a line-out cable routes audio
   there, unplugging pauses players. With the jack empty, audio is routed to
   nothing (there is no loudspeaker) and the DACs stay powered down.
-- There is no microphone. Configs are in `configs/audio/`.
+- The onboard analog microphone (MT6357 AIN0) and the headset microphone
+  are not supported yet: there is no capture path.
+- Configs are in `configs/audio/`.
 
 ## Building
 
