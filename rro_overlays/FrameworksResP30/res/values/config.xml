@@ -11,8 +11,13 @@
     <bool name="config_voice_capable">false</bool>
     <bool name="config_sms_capable">false</bool>
 
-    <!-- No vibrator, no camera -->
+    <!-- No vibrator -->
     <bool name="config_hasVibrator">false</bool>
+
+    <!-- No camera: no double-tap-power gesture (its targets are the camera
+         and an NFC wallet, neither of which exists here). -->
+    <integer name="config_doubleTapPowerGestureMode">0</integer>
+    <bool name="config_cameraDoubleTapPowerGestureEnabled">false</bool>
 
     <!-- Audio: the MT6357 ACCDET jack is an ALSA jack ("Headset Jack"),
          i.e. an input device reporting SW_HEADPHONE_INSERT,

@@ -1,0 +1,13 @@
+//
+// SPDX-FileCopyrightText: The NyquistOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// Framework values that LineageOS sets in its own product overlay
+// (vendor/lineage/overlay/common). Product overlays rank above vendor
+// ones, so these live on product, at a priority above the generated
+// LineageOS overlay (1).
+runtime_resource_overlay {
+    name: "FrameworksResP30Product",
+    product_specific: true,
+}

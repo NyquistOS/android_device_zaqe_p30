@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: The NyquistOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+# P30 build flag values, added to the release configs of the same name.
+# Included through PRODUCT_RELEASE_CONFIG_MAPS (device.mk), so they apply
+# to lineage_p30 only. Contribute to each release vendor/lineage/vars/
+# aosp_target_release names.
+
+default_containers: "product"
+default_containers: "system"
+default_containers: "system_ext"
+default_containers: "vendor"

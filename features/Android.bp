@@ -1,0 +1,21 @@
+//
+// SPDX-FileCopyrightText: The NyquistOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// The P30 has no camera: declare every camera feature unavailable, and
+// keep the camera services the handheld product config installs (which
+// have no build flag of their own) off the image. Camera clients are told
+// there is no camera service through config.disable_cameraservice.
+prebuilt_etc {
+    name: "p30_excluded_camera_hardware.xml",
+    src: "excluded_camera_hardware.xml",
+    filename_from_src: true,
+    relative_install_path: "permissions",
+    vendor: true,
+    overrides: [
+        "CameraExtensionsProxy",
+        "DeviceAsWebcam",
+        "cameraserver",
+    ],
+}

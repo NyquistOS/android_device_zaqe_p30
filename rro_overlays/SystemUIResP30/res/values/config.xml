@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The NyquistOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Default Quick Settings tiles: the stock set without the flashlight
+         (there is no camera flash). -->
+    <string name="quick_settings_tiles_default" translatable="false">
+        internet,bt,dnd,cast,airplane,rotation,wallet,alarm,controls,screenrecord,battery
+    </string>
+
+    <string name="quick_settings_tiles_default_split" translatable="false">
+        wifi,bt,cell,cast,dnd,wallet,airplane,rotation,battery,alarm,controls,screenrecord
+    </string>
+</resources>

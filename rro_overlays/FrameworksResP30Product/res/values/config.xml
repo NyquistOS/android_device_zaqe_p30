@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The NyquistOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- No camera, so no camera privacy toggle (Settings privacy, Quick
+         Settings). -->
+    <bool name="config_supportsCamToggle">false</bool>
+</resources>

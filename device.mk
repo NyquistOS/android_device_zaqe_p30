@@ -61,6 +61,20 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.bluetooth.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth.xml \
     frameworks/native/data/etc/android.hardware.bluetooth_le.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth_le.xml
 
+# Camera: there is none. No camera app (PRODUCT_NO_CAMERA), no virtual
+# camera HAL (RELEASE_PACKAGE_VIRTUAL_CAMERA, configs/release), and no
+# camera service (features/). config.disable_cameraservice keeps
+# system_server, the camera APIs and the media recorder from waiting for
+# cameraserver.
+PRODUCT_NO_CAMERA := true
+PRODUCT_RELEASE_CONFIG_MAPS += $(LOCAL_PATH)/configs/release/release_config_map.textproto
+
+PRODUCT_PACKAGES += \
+    p30_excluded_camera_hardware.xml
+
+PRODUCT_VENDOR_PROPERTIES += \
+    config.disable_cameraservice=true
+
 # Connectivity: open CONNSYS (WMT) bring-up daemon (connectivity/wmt) and
 # factory Wi-Fi/Bluetooth data loader (connectivity/nvram).
 PRODUCT_PACKAGES += \
@@ -132,7 +146,9 @@ PRODUCT_PACKAGES += \
 # Overlays
 PRODUCT_ENFORCE_RRO_TARGETS := *
 PRODUCT_PACKAGES += \
-    FrameworksResP30
+    FrameworksResP30 \
+    FrameworksResP30Product \
+    SystemUIResP30
 
 # Power: AOSP reference HAL.
 PRODUCT_PACKAGES += \
