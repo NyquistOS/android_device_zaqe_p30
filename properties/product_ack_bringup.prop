@@ -1,0 +1,5 @@
+# ACK bring-up only (BoardConfig.mk adds this file for
+# TARGET_KERNEL_VARIANT=ack); remove once the Android Common Kernel boots.
+# No UART, so adb must come up without on-screen authorization.
+ro.adb.secure=0
+persist.sys.usb.config=mtp,adb

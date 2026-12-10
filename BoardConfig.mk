@@ -80,9 +80,6 @@ BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2
 # stock LK never loads the vendor_boot bootconfig section. It moves every
 # androidboot.* option of the command line (DT bootargs, vendor_boot
 # command line, its own additions) into the bootconfig it builds itself.
-# Bring-up: no UART on this device, so keep SELinux permissive until the
-# policy is complete and logs are reachable over adb.
-BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
 # Recovery and charger mode set up the USB gadget once, early, and only if
 # a UDC has registered by then. The musb UDC registers only once its modules
 # (and on the Android Common Kernel its PHY, regulator and pinctrl modules)
@@ -105,6 +102,14 @@ BOARD_KERNEL_CMDLINE += \
     ramoops.mem_type=0 \
     ramoops.ecc=0 \
     ramoops.max_reason=2
+# ACK bring-up only; remove once the Android Common Kernel boots. The device
+# has no UART, so keep SELinux permissive until its policy is complete for
+# this kernel and its logs are reachable over adb. MediaTek kernel builds
+# stay enforcing.
+BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
+# ACK bring-up only, with WITH_ADB_INSECURE in lineage_p30.mk: adb without
+# authorization, enabled from the first boot.
+TARGET_PRODUCT_PROP += $(DEVICE_PATH)/properties/product_ack_bringup.prop
 endif
 
 BOARD_RAMDISK_USE_LZ4 := true
