@@ -18,10 +18,13 @@
 #include <android/binder_process.h>
 #include <system/audio_config.h>
 
+#include "CapturePath.h"
 #include "DacPath.h"
 #include "DacService.h"
+#include "MicService.h"
 #include "ModuleP30.h"
 #include "PowerDownDelay.h"
+#include "SoundCard.h"
 #include "TinyAlsaCardMixer.h"
 #include "core-impl/AudioPolicyConfigXmlConverter.h"
 #include "core-impl/ChildInterface.h"
@@ -31,10 +34,14 @@ using aidl::android::hardware::audio::core::ChildInterface;
 using aidl::android::hardware::audio::core::Config;
 using aidl::android::hardware::audio::core::Module;
 using aidl::android::hardware::audio::core::internal::AudioPolicyConfigXmlConverter;
+using aidl::android::hardware::audio::core::p30::CapturePath;
 using aidl::android::hardware::audio::core::p30::DacPath;
 using aidl::android::hardware::audio::core::p30::DacService;
 using aidl::android::hardware::audio::core::p30::DacStore;
+using aidl::android::hardware::audio::core::p30::findSoundPcm;
 using aidl::android::hardware::audio::core::p30::i2s1PowerDownDelayFiles;
+using aidl::android::hardware::audio::core::p30::MicService;
+using aidl::android::hardware::audio::core::p30::MicStore;
 using aidl::android::hardware::audio::core::p30::ModuleP30;
 using aidl::android::hardware::audio::core::p30::SysfsPowerDownDelay;
 using aidl::android::hardware::audio::core::p30::TinyAlsaCardMixer;
@@ -44,27 +51,44 @@ namespace {
 // Where DacService keeps the user's DAC settings and presets; the
 // directory is made by init.mt6765.rc.
 constexpr char kDacStorePath[] = "/data/vendor/audio_dac/dac.json";
+// Where MicService keeps the user's microphone settings.
+constexpr char kMicStorePath[] = "/data/vendor/audio_mic/mic.json";
+
+// The capture front end: the VUL memif, fed by the MT6357's uplink
+// (dai_link "MultiMedia2", the second of the card).
+constexpr char kCaptureStreamName[] = "MultiMedia1_Capture";
+constexpr int kDefaultCaptureDevice = 1;
+
+template <typename Service>
+void addService(const std::shared_ptr<Service>& service) {
+    const std::string fqn = std::string(Service::descriptor).append("/default");
+    if (AServiceManager_addService(service->asBinder().get(), fqn.c_str()) != STATUS_OK) {
+        LOG(ERROR) << "failed to register \"" << fqn << "\"";
+    }
+}
 
 // The "default" (primary) module is the DAC path; usb, r_submix and
 // bluetooth use the AOSP implementations as they are.
 std::shared_ptr<Module> createModuleInstance(Module::Type type,
                                              std::unique_ptr<Module::Configuration>&& config,
-                                             const std::shared_ptr<DacPath>& dacPath) {
+                                             const std::shared_ptr<DacPath>& dacPath,
+                                             const std::shared_ptr<CapturePath>& capturePath) {
     if (type == Module::Type::DEFAULT) {
-        return ndk::SharedRefBase::make<ModuleP30>(std::move(config), dacPath);
+        return ndk::SharedRefBase::make<ModuleP30>(std::move(config), dacPath, capturePath);
     }
     return Module::createInstance(type, std::move(config));
 }
 
 ChildInterface<Module> createModule(const std::string& name,
                                     std::unique_ptr<Module::Configuration>&& config,
-                                    const std::shared_ptr<DacPath>& dacPath) {
+                                    const std::shared_ptr<DacPath>& dacPath,
+                                    const std::shared_ptr<CapturePath>& capturePath) {
     auto type = Module::typeFromString(name);
     if (!type.has_value()) {
         LOG(ERROR) << __func__ << ": module type \"" << name << "\" is not supported";
         return {};
     }
-    auto module = createModuleInstance(*type, std::move(config), dacPath);
+    auto module = createModuleInstance(*type, std::move(config), dacPath, capturePath);
     if (module == nullptr) return {};
     ChildInterface<Module> result;
     result = std::move(module);
@@ -104,15 +128,26 @@ int main() {
             DacStore(kDacStorePath),
             [dacPath](const std::function<void()>& change) { dacPath->reconfigure(change); });
     dac->start();
-    const std::string dacFqn = std::string(DacService::descriptor).append("/default");
-    if (AServiceManager_addService(dac->asBinder().get(), dacFqn.c_str()) != STATUS_OK) {
-        LOG(ERROR) << "failed to register \"" << dacFqn << "\"";
-    }
+    addService(dac);
+
+    // The uplink: its path, which the primary module's input streams share,
+    // and the user's settings of the microphones, applied before any
+    // stream can start.
+    const int card = dacPath->getDeviceProfile().card;
+    auto micMixer = std::make_shared<TinyAlsaCardMixer>(card);
+    auto capturePath = std::make_shared<CapturePath>(
+            micMixer, card,
+            findSoundPcm(card, kCaptureStreamName, true /*capture*/, kDefaultCaptureDevice));
+    auto mic = ndk::SharedRefBase::make<MicService>(micMixer, capturePath,
+                                                    MicStore(kMicStorePath));
+    mic->start();
+    addService(mic);
 
     std::vector<ChildInterface<Module>> modules;
     auto moduleConfigs(audioPolicyConverter.releaseModuleConfigs());
     for (auto& [name, moduleConfig] : *moduleConfigs) {
-        if (auto module = createModule(name, std::move(moduleConfig), dacPath); module) {
+        if (auto module = createModule(name, std::move(moduleConfig), dacPath, capturePath);
+            module) {
             modules.push_back(std::move(module));
         }
     }

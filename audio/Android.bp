@@ -86,6 +86,44 @@ cc_library_static {
     ],
 }
 
+// The uplink and the microphone settings (IMic) of the HAL, without
+// tinyalsa: the tests run them against a model of the codec's controls.
+cc_library_static {
+    name: "libaudiohalp30mic",
+    host_supported: true,
+    vendor_available: true,
+    defaults: [
+        "latest_android_hardware_audio_common_ndk_shared",
+        "latest_android_media_audio_common_types_ndk_shared",
+    ],
+    srcs: [
+        "CapturePath.cpp",
+        "CaptureSource.cpp",
+        "MicControls.cpp",
+        "MicService.cpp",
+        "MicStore.cpp",
+    ],
+    export_include_dirs: ["."],
+    static_libs: ["libaudiohalp30store"],
+    shared_libs: [
+        "libbase",
+        "libbinder_ndk",
+        "libjsoncpp",
+        "liblog",
+        "vendor.nyquist.hardware.audio.mic-V1-ndk",
+    ],
+    export_shared_lib_headers: [
+        "libbinder_ndk",
+        "vendor.nyquist.hardware.audio.mic-V1-ndk",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wthread-safety",
+    ],
+}
+
 // Audio core HAL: the AOSP AIDL reference implementation (configuration,
 // usb, r_submix and bluetooth modules) with a device "primary" module that
 // drives the ES9018K2M path through tinyalsa.
@@ -104,6 +142,7 @@ cc_binary {
         "ModuleP30.cpp",
         "RealTimePacer.cpp",
         "SoundCard.cpp",
+        "StreamInP30.cpp",
         "StreamOutP30.cpp",
         "TinyAlsaCardMixer.cpp",
         "main.cpp",
@@ -114,6 +153,7 @@ cc_binary {
     static_libs: [
         "libaudiohalp30",
         "libaudiohalp30dac",
+        "libaudiohalp30mic",
         "libaudiohalp30store",
         "libaudioserviceexampleimpl",
     ],
@@ -127,6 +167,7 @@ cc_binary {
         "libmediautils_vendor",
         "libstagefright_foundation",
         "vendor.nyquist.hardware.audio.dac-V1-ndk",
+        "vendor.nyquist.hardware.audio.mic-V1-ndk",
     ],
     cflags: [
         "-Wall",
@@ -227,6 +268,42 @@ cc_test {
         "libjsoncpp",
         "liblog",
         "vendor.nyquist.hardware.audio.dac-V1-ndk",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wthread-safety",
+    ],
+    test_suites: ["general-tests"],
+    test_options: {
+        unit_test: true,
+    },
+}
+
+cc_test {
+    name: "audiohalp30mic_test",
+    host_supported: true,
+    defaults: [
+        "latest_android_hardware_audio_common_ndk_shared",
+        "latest_android_media_audio_common_types_ndk_shared",
+    ],
+    srcs: [
+        "tests/CapturePathTest.cpp",
+        "tests/CaptureSourceTest.cpp",
+        "tests/FakeMicMixer.cpp",
+        "tests/MicServiceTest.cpp",
+    ],
+    static_libs: [
+        "libaudiohalp30mic",
+        "libaudiohalp30store",
+    ],
+    shared_libs: [
+        "libbase",
+        "libbinder_ndk",
+        "libjsoncpp",
+        "liblog",
+        "vendor.nyquist.hardware.audio.mic-V1-ndk",
     ],
     cflags: [
         "-Wall",

@@ -25,12 +25,22 @@
     default output device, so that is the stub device ("No Output"): with
     the jack empty, sound goes nowhere and the DAC stays powered down. The
     jack's device ports are connected and disconnected by the ACCDET jack
-    detection; their profiles are what the DAC path plays. There is no
-    capture path (the MT6357 codec is not bound), hence no input ports.
+    detection; their profiles are what the DAC path plays.
+
+    Recording goes through the MT6357's uplink into the VUL capture front
+    end: the built-in microphone (AIN0) or the headset's (AIN1), selected
+    by the HAL for the input's device, through the left preamplifier and
+    ADC; the right ADC has no microphone. Hence mono only, at the uplink's
+    rates (8, 16, 32 and 48 kHz), in 16-bit or 32-bit words (the ADC's 24
+    bits at the top). The front end has one substream: the policy manager
+    shares the one input among its clients, and the HAL processes it for
+    the client of the highest priority. The headset microphone's port is
+    connected by the jack detection's microphone report.
 -->
 <module name="primary" halVersion="3.0">
     <attachedDevices>
         <item>No Output</item>
+        <item>Built-In Mic</item>
     </attachedDevices>
     <defaultOutputDevice>No Output</defaultOutputDevice>
     <mixPorts>
@@ -41,6 +51,14 @@
         </mixPort>
         <!-- Profiles filled from the connected jack device. -->
         <mixPort name="hifi output" role="source" flags="AUDIO_OUTPUT_FLAG_BIT_PERFECT"/>
+        <mixPort name="primary input" role="sink" maxOpenCount="1" maxActiveCount="1">
+            <profile format="AUDIO_FORMAT_PCM_16_BIT"
+                     samplingRates="8000 16000 32000 48000"
+                     channelMasks="AUDIO_CHANNEL_IN_MONO"/>
+            <profile format="AUDIO_FORMAT_PCM_32_BIT"
+                     samplingRates="8000 16000 32000 48000"
+                     channelMasks="AUDIO_CHANNEL_IN_MONO"/>
+        </mixPort>
     </mixPorts>
     <devicePorts>
         <devicePort tagName="No Output" type="AUDIO_DEVICE_OUT_STUB" role="sink"/>
@@ -95,11 +113,28 @@
                      samplingRates="8000 11025 12000 16000 22050 24000 32000 44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_MONO,AUDIO_CHANNEL_OUT_STEREO"/>
         </devicePort>
+        <devicePort tagName="Built-In Mic" type="AUDIO_DEVICE_IN_BUILTIN_MIC" role="source">
+            <profile format="AUDIO_FORMAT_PCM_16_BIT"
+                     samplingRates="8000 16000 32000 48000"
+                     channelMasks="AUDIO_CHANNEL_IN_MONO"/>
+            <profile format="AUDIO_FORMAT_PCM_32_BIT"
+                     samplingRates="8000 16000 32000 48000"
+                     channelMasks="AUDIO_CHANNEL_IN_MONO"/>
+        </devicePort>
+        <devicePort tagName="Wired Headset Mic" type="AUDIO_DEVICE_IN_WIRED_HEADSET" role="source">
+            <profile format="AUDIO_FORMAT_PCM_16_BIT"
+                     samplingRates="8000 16000 32000 48000"
+                     channelMasks="AUDIO_CHANNEL_IN_MONO"/>
+            <profile format="AUDIO_FORMAT_PCM_32_BIT"
+                     samplingRates="8000 16000 32000 48000"
+                     channelMasks="AUDIO_CHANNEL_IN_MONO"/>
+        </devicePort>
     </devicePorts>
     <routes>
         <route type="mix" sink="No Output" sources="primary output"/>
         <route type="mix" sink="Wired Headset" sources="primary output,hifi output"/>
         <route type="mix" sink="Wired Headphones" sources="primary output,hifi output"/>
         <route type="mix" sink="Line Out" sources="primary output,hifi output"/>
+        <route type="mix" sink="primary input" sources="Built-In Mic,Wired Headset Mic"/>
     </routes>
 </module>

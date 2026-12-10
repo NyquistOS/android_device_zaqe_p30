@@ -42,11 +42,12 @@ PRODUCT_PACKAGES += \
     com.nyquistos.hardware.audio
 
 # Audio settings: the NyquistOS audio app (packages/apps/NyquistAudio) and
-# the framework's side of the DAC settings the core HAL serves (IDac,
-# audio/aidl).
+# the framework's side of the DAC and microphone settings the core HAL
+# serves (IDac and IMic, audio/aidl).
 PRODUCT_PACKAGES += \
     NyquistAudio \
-    framework_compatibility_matrix.nyquist.audio.dac.xml
+    framework_compatibility_matrix.nyquist.audio.dac.xml \
+    framework_compatibility_matrix.nyquist.audio.mic.xml
 
 $(call inherit-product, hardware/interfaces/audio/aidl/default/audio_effects.mk)
 

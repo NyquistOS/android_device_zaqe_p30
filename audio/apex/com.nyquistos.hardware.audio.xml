@@ -4,8 +4,9 @@
 
     Services of com.nyquistos.hardware.audio. The core HAL serves one
     IModule per module of /vendor/etc/audio_policy_configuration.xml, plus
-    IConfig; the Bluetooth audio provider (bluetooth_audio.xml) and the
-    DAC settings (IDac) are hosted by the core HAL too.
+    IConfig; the Bluetooth audio provider (bluetooth_audio.xml), the DAC
+    settings (IDac) and the microphone settings (IMic) are hosted by the
+    core HAL too.
 -->
 <manifest version="1.0" type="device">
     <hal format="aidl">
@@ -37,6 +38,11 @@
         <name>vendor.nyquist.hardware.audio.dac</name>
         <version>1</version>
         <fqname>IDac/default</fqname>
+    </hal>
+    <hal format="aidl">
+        <name>vendor.nyquist.hardware.audio.mic</name>
+        <version>1</version>
+        <fqname>IMic/default</fqname>
     </hal>
     <hal format="aidl">
         <name>android.hardware.audio.effect</name>
