@@ -83,6 +83,11 @@ BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2
 # Bring-up: no UART on this device, so keep SELinux permissive until the
 # policy is complete and logs are reachable over adb.
 BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
+# Recovery and charger mode set up the USB gadget once, early, and only if
+# a UDC has registered by then. The musb UDC registers only once its modules
+# (and on the Android Common Kernel its PHY, regulator and pinctrl modules)
+# probe from the vendor ramdisk; let init wait for it (up to 10 s).
+BOARD_KERNEL_CMDLINE += androidboot.wait_for_udc=true
 ifeq ($(TARGET_KERNEL_VARIANT),ack)
 # pstore: the ramoops layout of the stock and 6.6 kernels, which get it from
 # LK (mem_address, mem_size, console_size and pmsg_size, from the
@@ -100,9 +105,6 @@ BOARD_KERNEL_CMDLINE += \
     ramoops.mem_type=0 \
     ramoops.ecc=0 \
     ramoops.max_reason=2
-# The musb UDC registers only after its PHY, regulator and pinctrl modules
-# probe from the vendor ramdisk; let recovery wait for it (up to 10 s).
-BOARD_KERNEL_CMDLINE += androidboot.wait_for_udc=true
 endif
 
 BOARD_RAMDISK_USE_LZ4 := true
