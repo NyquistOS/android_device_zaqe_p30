@@ -4,21 +4,30 @@
 //
 
 // The parts of the HAL that are plain computation (sample conversion, the
-// DACs' volume steps), kept free of Android-only dependencies so that their
-// unit tests run on the host as well as on the device.
+// DACs' volume steps, the timing of hardware volume changes), kept free of
+// Android-only dependencies so that their unit tests run on the host as
+// well as on the device.
 cc_library_static {
     name: "libaudiohalp30",
     host_supported: true,
     vendor_available: true,
     srcs: [
         "DacVolume.cpp",
+        "DeferredVolume.cpp",
         "PcmConverter.cpp",
+        "VolumeSchedule.cpp",
     ],
     export_include_dirs: ["."],
+    header_libs: [
+        "libbase_headers",
+        "libsystem_headers",
+    ],
+    export_header_lib_headers: ["libbase_headers"],
     cflags: [
         "-Wall",
         "-Wextra",
         "-Werror",
+        "-Wthread-safety",
     ],
 }
 
@@ -141,7 +150,9 @@ cc_test {
     host_supported: true,
     srcs: [
         "tests/DacVolumeTest.cpp",
+        "tests/DeferredVolumeTest.cpp",
         "tests/PcmConverterTest.cpp",
+        "tests/VolumeScheduleTest.cpp",
     ],
     static_libs: [
         "libaudiohalp30",

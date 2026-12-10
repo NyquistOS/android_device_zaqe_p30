@@ -5,12 +5,16 @@
 
 #define LOG_TAG "AHAL_P30_StreamOut"
 
+#include <sound/asound.h>
+#include <sys/ioctl.h>
+
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <ctime>
 #include <limits>
 #include <optional>
+#include <utility>
 
 #include <android-base/logging.h>
 #include <audio_utils/clock.h>
@@ -78,6 +82,10 @@ StreamOutP30::StreamOutP30(StreamContext&& context, const SourceMetadata& source
       StreamAlsaBase(&mContextInstance, sourceMetadata, kWriteRetries),
       mDacPath(std::move(dacPath)),
       mConverter(makeConverter(mConfig)),
+      mDeferredVolume(mSampleRate,
+                      [this](const StereoVolume& volume) {
+                          mDacPath->setVolume(this, volume.left, volume.right);
+                      }),
       mHwVolumes(mConfig.has_value() ? mConfig->channels : 2, 1.0f) {
     if (!mConverter.has_value()) return;
     mPcmConfig.channels = 2;
@@ -108,10 +116,17 @@ std::vector<alsa::DeviceProfile> StreamOutP30::getDeviceProfiles() {
     return {mDacPath->getDeviceProfile()};
 }
 
+StereoVolume StreamOutP30::hwVolumeLocked() const {
+    // A mono stream has one volume, for both DACs.
+    if (mHwVolumes.empty()) return {};
+    return {.left = mHwVolumes.front(), .right = mHwVolumes.back()};
+}
+
 bool StreamOutP30::openPcmLocked(bool preempt) {
-    const float left = mHwVolumes.empty() ? 1.0f : mHwVolumes.front();
-    const float right = mHwVolumes.empty() ? 1.0f : mHwVolumes.back();
-    if (!mDacPath->claim(this, preempt, left, right)) return false;
+    // Nothing is queued in a new PCM: the latest volume applies from the
+    // start.
+    const StereoVolume volume = hwVolumeLocked();
+    if (!mDacPath->claim(this, preempt, volume.left, volume.right)) return false;
     alsa::DeviceProxy proxy = alsa::openProxyForAttachedDevice(mDacPath->getDeviceProfile(),
                                                                 &mPcmConfig, mBufferSizeFrames);
     if (proxy.get() == nullptr) {
@@ -126,10 +141,15 @@ bool StreamOutP30::openPcmLocked(bool preempt) {
 }
 
 void StreamOutP30::closePcmLocked() {
+    // The frames still queued are dropped (or have been played out by
+    // drain()), and with them the volume changes waiting for them: the next
+    // PCM starts with the latest volume.
+    mDeferredVolume.reset();
     // Muted and powered down while the PCM still runs, then closed.
     mDacPath->release(this);
     mAlsaDeviceProxies.clear();
     mUnmuted = false;
+    mFramesSinceOpen = 0;
 }
 
 ::android::status_t StreamOutP30::start() {
@@ -166,6 +186,7 @@ void StreamOutP30::closePcmLocked() {
                 mDacPath->unmute(this);
                 mUnmuted = true;
             }
+            updatePositionLocked();
             *actualFrameCount = frameCount;
             *latencyMs = static_cast<int32_t>(std::min<unsigned>(
                     proxy_get_latency(proxy), std::numeric_limits<int32_t>::max()));
@@ -203,6 +224,30 @@ void StreamOutP30::writeLocked(void* buffer, size_t frameCount) {
         in += frames * mConverter->streamFrameSize();
         frameCount -= frames;
     }
+}
+
+void StreamOutP30::updatePositionLocked() {
+    // The PCM's status gives its state, the free space in its buffer and
+    // the time of its hardware pointer (CLOCK_MONOTONIC, as the proxy opens
+    // it) at once. Not running, the time is the current time.
+    struct pcm* pcm = mAlsaDeviceProxies.front().get()->pcm;
+    struct snd_pcm_status status = {};
+    if (pcm == nullptr ||
+        ioctl(pcm_get_file_descriptor(pcm), SNDRV_PCM_IOCTL_STATUS, &status) != 0) {
+        // Where the PCM stands is unknown: take it as played out, so that
+        // volume changes apply now rather than never.
+        mDeferredVolume.setPosition(mFramesSinceOpen, {.presented = mFramesSinceOpen});
+        return;
+    }
+    // After an underrun more than the buffer may be free: nothing is queued.
+    const snd_pcm_uframes_t bufferFrames = pcm_get_buffer_size(pcm);
+    const uint64_t queued = status.avail < bufferFrames ? bufferFrames - status.avail : 0;
+    mDeferredVolume.setPosition(
+            mFramesSinceOpen,
+            {.presented = mFramesSinceOpen > queued ? mFramesSinceOpen - queued : 0,
+             .timeNs = audio_utils_ns_from_timespec(&status.tstamp),
+             .running = status.state == SNDRV_PCM_STATE_RUNNING ||
+                        status.state == SNDRV_PCM_STATE_DRAINING});
 }
 
 void StreamOutP30::pace(size_t frameCount) {
@@ -253,6 +298,8 @@ void StreamOutP30::pace(size_t frameCount) {
         mDacPath->unmute(this);
         mUnmuted = true;
     }
+    // The volume changes still due apply while the queued frames play out.
+    updatePositionLocked();
     if (pcm != nullptr && mUnmuted) {
         unsigned int avail = 0;
         struct timespec ts;
@@ -304,6 +351,7 @@ void StreamOutP30::shutdown() {
     mPacing = false;
     std::lock_guard guard(mLock);
     if (hasPcmLocked()) closePcmLocked();
+    mDeferredVolume.stop();
 }
 
 ndk::ScopedAStatus StreamOutP30::setConnectedDevices(const ConnectedDevices& devices) {
@@ -327,7 +375,10 @@ ndk::ScopedAStatus StreamOutP30::getHwVolume(std::vector<float>* _aidl_return) {
 
 ndk::ScopedAStatus StreamOutP30::setHwVolume(const std::vector<float>& in_channelVolumes) {
     // The framework applies the volume of bit-perfect playback here, after
-    // the data: it goes to the DACs' digital attenuators.
+    // the data: it goes to the DACs' digital attenuators. It applies to the
+    // frames written from now on, so it waits for the frames already in the
+    // PCM to play (it switches between hardware volume and software volume
+    // at buffer boundaries).
     std::lock_guard guard(mLock);
     if (in_channelVolumes.size() != mHwVolumes.size()) {
         LOG(ERROR) << __func__ << ": " << in_channelVolumes.size() << " volumes for "
@@ -342,7 +393,7 @@ ndk::ScopedAStatus StreamOutP30::setHwVolume(const std::vector<float>& in_channe
         }
     }
     mHwVolumes = in_channelVolumes;
-    mDacPath->setVolume(this, mHwVolumes.front(), mHwVolumes.back());
+    mDeferredVolume.request(hwVolumeLocked(), mFramesSinceOpen);
     return ndk::ScopedAStatus::ok();
 }
 

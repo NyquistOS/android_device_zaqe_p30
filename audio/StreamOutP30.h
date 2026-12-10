@@ -14,6 +14,7 @@
 #include <android-base/thread_annotations.h>
 
 #include "DacPath.h"
+#include "DeferredVolume.h"
 #include "PcmConverter.h"
 #include "core-impl/Stream.h"
 #include "core-impl/StreamAlsaBase.h"
@@ -34,6 +35,11 @@ namespace aidl::android::hardware::audio::core::p30 {
 // The front end has no pause trigger: pausing and draining release the DAC
 // (muted, then stopped), resuming claims it again. See DacPath for the
 // power sequence that keeps every start and stop silent.
+//
+// The hardware volume (bit-perfect playback) goes to the DACs' attenuators
+// when the first frame written after it reaches them, not before: the
+// frames still queued in the PCM were produced for the previous volume. See
+// VolumeSchedule.
 class StreamOutP30 final : public StreamOut, public StreamAlsaBase {
   public:
     friend class ndk::SharedRefBase;
@@ -71,6 +77,9 @@ class StreamOutP30 final : public StreamOut, public StreamAlsaBase {
     void closePcmLocked() REQUIRES(mLock);
     bool hasPcmLocked() const REQUIRES(mLock) { return !mAlsaDeviceProxies.empty(); }
     void writeLocked(void* buffer, size_t frameCount) REQUIRES(mLock);
+    // Tells mDeferredVolume where the PCM stands.
+    void updatePositionLocked() REQUIRES(mLock);
+    StereoVolume hwVolumeLocked() const REQUIRES(mLock);
     void pace(size_t frameCount);
 
     const std::shared_ptr<DacPath> mDacPath;
@@ -83,6 +92,9 @@ class StreamOutP30 final : public StreamOut, public StreamAlsaBase {
     // the stream once and for all. Worker thread only.
     std::vector<int32_t> mPcmBuffer;
     size_t mPcmBufferFrames = 0;
+    // Takes the hardware volume to the DAC on time. Called with mLock held;
+    // it calls DacPath, never back into the stream.
+    DeferredVolume mDeferredVolume;
 
     // Guards the PCM (mAlsaDeviceProxies of the base class) against
     // setConnectedDevices, which closes it from a Binder thread.
