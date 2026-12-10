@@ -105,10 +105,15 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     p30_excluded_core_hardware.xml
 
-# Gatekeeper / KeyMint: software implementations (no TEE in use).
+# Gatekeeper / KeyMint: software implementations (no TEE in use). The
+# KeyMint APEX declares the keystore feature itself; the Rust KeyMint TA
+# also has the ATTEST_KEY key purpose.
 PRODUCT_PACKAGES += \
     com.android.hardware.gatekeeper.nonsecure \
     com.android.hardware.keymint.rust_nonsecure
+
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.keystore.app_attest_key.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.keystore.app_attest_key.xml
 
 # Graphics: PowerVR GE8320 blobs (vendor/zaqe/p30). The Vulkan driver
 # reports Vulkan 1.3 (1.3.277); the features are those the MT6765 BSP
