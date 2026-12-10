@@ -40,6 +40,18 @@ blob_fixups: blob_fixups_user_type = {
         'android.hardware.graphics.common-V5-ndk.so',
         'android.hardware.graphics.common-V7-ndk.so',
     ),
+    (
+        'vendor/lib/hw/mapper.powervr.so',
+        'vendor/lib64/hw/mapper.powervr.so',
+    ): blob_fixup().add_needed('libsync.so'),
+    'vendor/lib64/hw/vulkan.mt6765.so': blob_fixup().fix_soname(),
+    'vendor/lib/hw/vulkan.mt6765.so': blob_fixup()
+        .fix_soname()
+        .add_needed('libshim_aeabi.so'),
+    (
+        'vendor/lib/egl/libGLESv2_mtk.so',
+        'vendor/lib/libufwriter.so',
+    ): blob_fixup().add_needed('libshim_aeabi.so'),
 }  # fmt: skip
 
 module = ExtractUtilsModule(

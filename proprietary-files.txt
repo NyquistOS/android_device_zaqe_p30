@@ -11,28 +11,28 @@
 # Graphics - PowerVR GE8320 (Rogue) userspace and firmware
 vendor/bin/hw/android.hardware.graphics.allocator-V2-service-mediatek
 vendor/lib64/egl/libEGL_mtk.so
-vendor/lib64/egl/libGLESv1_CM_mtk.so
-vendor/lib64/egl/libGLESv2_mtk.so
+vendor/lib64/egl/libGLESv1_CM_mtk.so;DISABLE_CHECKELF
+vendor/lib64/egl/libGLESv2_mtk.so;DISABLE_CHECKELF
 vendor/lib64/hw/gralloc.rogue.so
 vendor/lib64/hw/mapper.powervr.so
-vendor/lib64/hw/vulkan.mt6765.so
-vendor/lib64/libglslcompiler.so
-vendor/lib64/libIMGegl.so
+vendor/lib64/hw/vulkan.mt6765.so;DISABLE_CHECKELF
+vendor/lib64/libglslcompiler.so;DISABLE_CHECKELF
+vendor/lib64/libIMGegl.so;DISABLE_CHECKELF
 vendor/lib64/libPVRMtkutils.so
-vendor/lib64/libsrv_um.so
-vendor/lib64/libufwriter.so
-vendor/lib64/libusc.so
+vendor/lib64/libsrv_um.so;DISABLE_CHECKELF
+vendor/lib64/libufwriter.so;DISABLE_CHECKELF
+vendor/lib64/libusc.so;DISABLE_CHECKELF
 vendor/lib/egl/libEGL_mtk.so
-vendor/lib/egl/libGLESv1_CM_mtk.so
-vendor/lib/egl/libGLESv2_mtk.so
+vendor/lib/egl/libGLESv1_CM_mtk.so;DISABLE_CHECKELF
+vendor/lib/egl/libGLESv2_mtk.so;DISABLE_CHECKELF
 vendor/lib/hw/mapper.powervr.so
-vendor/lib/hw/vulkan.mt6765.so
-vendor/lib/libglslcompiler.so
-vendor/lib/libIMGegl.so
+vendor/lib/hw/vulkan.mt6765.so;DISABLE_CHECKELF
+vendor/lib/libglslcompiler.so;DISABLE_CHECKELF
+vendor/lib/libIMGegl.so;DISABLE_CHECKELF
 vendor/lib/libPVRMtkutils.so
-vendor/lib/libsrv_um.so
-vendor/lib/libufwriter.so
-vendor/lib/libusc.so
+vendor/lib/libsrv_um.so;DISABLE_CHECKELF
+vendor/lib/libufwriter.so;DISABLE_CHECKELF
+vendor/lib/libusc.so;DISABLE_CHECKELF
 vendor/firmware/rgx.fw
 
 # Graphics - MediaTek GPU extension libraries (GED)

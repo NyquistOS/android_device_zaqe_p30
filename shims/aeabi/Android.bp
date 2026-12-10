@@ -1,0 +1,11 @@
+//
+// SPDX-FileCopyrightText: The NyquistOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "libshim_aeabi",
+    srcs: ["aeabi.c"],
+    vendor: true,
+    compile_multilib: "32",
+}
