@@ -1,4 +1,0 @@
-# The NyquistOS settings set the options of the DSD decoder.
-set_prop(platform_app, nyquist_dsd_prop)
-# The NyquistOS audio settings switch implicit bit-perfect playback.
-set_prop(platform_app, nyquist_bitperfect_prop)

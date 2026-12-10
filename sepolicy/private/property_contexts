@@ -8,3 +8,7 @@ persist.nyquist.dsd.channels          u:object_r:nyquist_dsd_prop:s0 exact enum 
 # Implicit bit-perfect playback (frameworks/av AudioPolicyManager), a bool.
 # Otherwise audio_prop, which apps may not set.
 persist.audio.bitperfect.implicit     u:object_r:nyquist_bitperfect_prop:s0 exact bool
+# Its build default, read by the audio policy manager and the NyquistOS
+# audio settings; otherwise default_prop, which apps may not read. Labelled
+# as the other ro.audio. configuration.
+ro.audio.bitperfect.implicit          u:object_r:audio_config_prop:s0 exact bool

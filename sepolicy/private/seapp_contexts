@@ -1,0 +1,2 @@
+# The NyquistOS audio settings
+user=_app isPrivApp=true seinfo=platform name=com.nyquistos.audio domain=nyquist_audio_app type=app_data_file levelFrom=user
