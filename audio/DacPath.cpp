@@ -31,8 +31,8 @@ constexpr int kDefaultDevice = 8;
 
 // Controls of the card. The DAC controls are the ES9018K2M component's, with
 // its "DAC" prefix, per channel ("Left", "Right"). The others (filters,
-// DPLL, master trim, THD compensation, balance) are the user's settings:
-// the HAL leaves them alone.
+// DPLL, master trim, THD compensation, balance) are the user's settings,
+// which DacService writes through reconfigure().
 constexpr char kI2s1Ctl[] = "Audio_I2S1_Setting";
 constexpr char kVolumeRampRateCtl[] = "DAC Volume Ramp Rate";
 constexpr const char* kMuteCtls[2] = {"DAC Left Digital Playback Switch",
@@ -223,6 +223,25 @@ void DacPath::setVolume(Owner owner, float left, float right) {
     if (mOwner == owner) setVolumeLocked(left, right);
 }
 
+void DacPath::reconfigure(const std::function<void()>& change) {
+    std::chrono::microseconds ramp{0};
+    {
+        std::lock_guard guard(mLock);
+        // Only the time a mute takes that starts now; zero if the DACs are
+        // muted already.
+        ramp = muteRampTimeLocked();
+        ++mReconfiguring;
+        applyLocked();
+    }
+    // Neither the ramp nor the change holds the lock: the owner's writes,
+    // which check for yield requests under it, go on.
+    std::this_thread::sleep_for(ramp);
+    change();
+    std::lock_guard guard(mLock);
+    --mReconfiguring;
+    applyLocked();
+}
+
 void DacPath::setMutedLocked(bool muted) {
     mMuted = muted;
     applyLocked();
@@ -240,7 +259,7 @@ void DacPath::applyLocked() {
     // or before it unmutes; an attenuator change while it plays ramps.
     for (size_t i = 0; i < mChannels.size(); ++i) {
         const DacChannelSetting& channel = mChannels[i];
-        const bool muted = mMuted || channel.muted;
+        const bool muted = mMuted || mReconfiguring > 0 || channel.muted;
         if (muted && !mDacMuted[i]) {
             setAllValues(mControls.mute[i], 0);
             mDacMuted[i] = true;

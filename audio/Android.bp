@@ -31,6 +31,41 @@ cc_library_static {
     ],
 }
 
+// IDac (vendor.nyquist.hardware.audio.dac): the user's settings of the DACs
+// and their presets, applied through the driver's controls and stored in
+// /data/vendor/audio_dac. Everything but the tinyalsa mixer, so that the
+// service runs in the host tests against a model of the driver.
+cc_library_static {
+    name: "libaudiohalp30dac",
+    host_supported: true,
+    vendor_available: true,
+    srcs: [
+        "DacControls.cpp",
+        "DacService.cpp",
+        "DacSettingsRules.cpp",
+        "DacStore.cpp",
+        "PowerDownDelay.cpp",
+    ],
+    export_include_dirs: ["."],
+    shared_libs: [
+        "libbase",
+        "libbinder_ndk",
+        "libjsoncpp",
+        "liblog",
+        "vendor.nyquist.hardware.audio.dac-V1-ndk",
+    ],
+    export_shared_lib_headers: [
+        "libbinder_ndk",
+        "vendor.nyquist.hardware.audio.dac-V1-ndk",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wthread-safety",
+    ],
+}
+
 // Audio core HAL: the AOSP AIDL reference implementation (configuration,
 // usb, r_submix and bluetooth modules) with a device "primary" module that
 // drives the ES9018K2M path through tinyalsa.
@@ -48,6 +83,7 @@ cc_binary {
         "DacPath.cpp",
         "ModuleP30.cpp",
         "StreamOutP30.cpp",
+        "TinyAlsaDacMixer.cpp",
         "main.cpp",
     ],
     // The stream headers include "alsa/UtilsAlsa.h" relative to the
@@ -55,16 +91,19 @@ cc_binary {
     include_dirs: ["hardware/interfaces/audio/aidl/default"],
     static_libs: [
         "libaudiohalp30",
+        "libaudiohalp30dac",
         "libaudioserviceexampleimpl",
     ],
     shared_libs: [
         "android.hardware.bluetooth.audio-impl",
         "libaudio_aidl_conversion_common_ndk",
         "libbluetooth_audio_session_aidl",
+        "libjsoncpp",
         "liblog",
         "libmedia_helper",
         "libmediautils_vendor",
         "libstagefright_foundation",
+        "vendor.nyquist.hardware.audio.dac-V1-ndk",
     ],
     cflags: [
         "-Wall",
@@ -143,6 +182,36 @@ prebuilt_etc {
     src: "apex/com.nyquistos.hardware.audio.xml",
     sub_dir: "vintf",
     installable: false, // installed in com.nyquistos.hardware.audio
+}
+
+// The DAC settings service against a model of the driver's controls and
+// of the DAI links' pmdown_time, with its store in a temporary directory.
+cc_test {
+    name: "audiohalp30dac_test",
+    host_supported: true,
+    srcs: [
+        "tests/DacServiceTest.cpp",
+        "tests/DacStoreTest.cpp",
+        "tests/FakeDacMixer.cpp",
+    ],
+    static_libs: ["libaudiohalp30dac"],
+    shared_libs: [
+        "libbase",
+        "libbinder_ndk",
+        "libjsoncpp",
+        "liblog",
+        "vendor.nyquist.hardware.audio.dac-V1-ndk",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wthread-safety",
+    ],
+    test_suites: ["general-tests"],
+    test_options: {
+        unit_test: true,
+    },
 }
 
 cc_test {

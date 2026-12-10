@@ -33,8 +33,8 @@ constexpr int32_t kNominalLatencyMs = 40;
 
 }  // namespace
 
-ModuleP30::ModuleP30(std::unique_ptr<Configuration>&& config)
-    : Module(Type::DEFAULT, std::move(config)), mDacPath(std::make_shared<DacPath>()) {}
+ModuleP30::ModuleP30(std::unique_ptr<Configuration>&& config, std::shared_ptr<DacPath> dacPath)
+    : Module(Type::DEFAULT, std::move(config)), mDacPath(std::move(dacPath)) {}
 
 ndk::ScopedAStatus ModuleP30::createInputStream(StreamContext&&, const SinkMetadata&,
                                                 const std::vector<MicrophoneInfo>&,

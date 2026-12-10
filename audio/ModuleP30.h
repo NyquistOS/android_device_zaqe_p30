@@ -19,7 +19,8 @@ namespace aidl::android::hardware::audio::core::p30 {
 // attached stub device and play into nothing.
 class ModuleP30 final : public Module {
   public:
-    explicit ModuleP30(std::unique_ptr<Configuration>&& config);
+    // 'dacPath' is shared with the DAC settings service (DacService).
+    ModuleP30(std::unique_ptr<Configuration>&& config, std::shared_ptr<DacPath> dacPath);
 
   protected:
     ndk::ScopedAStatus createInputStream(

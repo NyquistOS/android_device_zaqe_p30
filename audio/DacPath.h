@@ -27,7 +27,8 @@ namespace aidl::android::hardware::audio::core::p30 {
 //
 // The kernel powers the DACs and the WSP6580Q output switch behind them
 // through DAPM, while a stream runs on the link and the jack holds
-// something, and powers them down the card's power-down delay after the
+// something, and powers them down the DAI link's power-down delay
+// (pmdown_time, the user's idle power-down delay, see DacService) after the
 // stream stops; ASoC also mutes the DACs while no stream is prepared. What
 // is left to the HAL is the I2S1 pin mux, the DACs' attenuators and keeping
 // the DACs muted until the I2S clocks run and before they stop.
@@ -50,6 +51,10 @@ namespace aidl::android::hardware::audio::core::p30 {
 //
 // The DACs' attenuators carry the hardware volume of bit-perfect playback.
 // A volume of zero mutes its DAC instead, with the same soft mute.
+//
+// The user's settings of the DACs (DacService) change through
+// reconfigure(), which keeps the DACs soft-muted while they change if a
+// stream plays.
 class DacPath {
   public:
     // Opaque identity of a stream; only compared, never dereferenced.
@@ -99,6 +104,12 @@ class DacPath {
     // bit-perfect playback): to the nearest 0.5 dB step, down to the
     // attenuators' floor (-127.5 dB). A volume of 0.0 mutes its DAC.
     void setVolume(Owner owner, float left, float right);
+    // Runs 'change', which writes settings of the DACs, with the DACs
+    // muted: if they are audible, mutes them and waits for the soft mute
+    // first, and unmutes them after. The owner's stream goes on meanwhile
+    // (its claims, unmutes and volume changes take effect once 'change'
+    // returns). 'change' must not call back into the DacPath.
+    void reconfigure(const std::function<void()>& change);
 
   private:
     struct Controls {
@@ -133,6 +144,9 @@ class DacPath {
     uint32_t mSampleRate GUARDED_BY(mLock) = 48000;
     // Whether the path is muted: from claim() to unmute(), and in release().
     bool mMuted GUARDED_BY(mLock) = true;
+    // How many reconfigure() calls are changing the DACs: they stay muted
+    // meanwhile.
+    int mReconfiguring GUARDED_BY(mLock) = 0;
     // What each DAC (left, right) is asked to do by the volume.
     std::array<DacChannelSetting, 2> mChannels GUARDED_BY(mLock) = {
             DacChannelSetting{.muted = false, .step = kDacVolumeMaxStep},
