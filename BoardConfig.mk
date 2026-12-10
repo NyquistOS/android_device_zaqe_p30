@@ -83,6 +83,27 @@ BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2
 # Bring-up: no UART on this device, so keep SELinux permissive until the
 # policy is complete and logs are reachable over adb.
 BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
+ifeq ($(TARGET_KERNEL_VARIANT),ack)
+# pstore: the ramoops layout of the stock and 6.6 kernels, which get it from
+# LK (mem_address, mem_size, console_size and pmsg_size, from the
+# preloader's pstore mblock) and from the kernel defaults (the rest).
+# Spelled out so that every region lines up and either kernel reads the
+# other's records after a reboot. The region is LK's own reservation; no DT
+# node may claim it.
+BOARD_KERNEL_CMDLINE += \
+    ramoops.mem_address=0x47c90000 \
+    ramoops.mem_size=0xe0000 \
+    ramoops.record_size=0x1000 \
+    ramoops.console_size=0x40000 \
+    ramoops.ftrace_size=0x1000 \
+    ramoops.pmsg_size=0x80000 \
+    ramoops.mem_type=0 \
+    ramoops.ecc=0 \
+    ramoops.max_reason=2
+# The musb UDC registers only after its PHY, regulator and pinctrl modules
+# probe from the vendor ramdisk; let recovery wait for it (up to 10 s).
+BOARD_KERNEL_CMDLINE += androidboot.wait_for_udc=true
+endif
 
 BOARD_RAMDISK_USE_LZ4 := true
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
