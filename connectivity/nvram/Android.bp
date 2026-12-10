@@ -1,0 +1,24 @@
+//
+// SPDX-FileCopyrightText: The NyquistOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_binary {
+    name: "connsys_nvram",
+    vendor: true,
+    srcs: [
+        "connsys_nvram.cpp",
+        "factory_record.cpp",
+    ],
+    init_rc: ["connsys_nvram.rc"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    shared_libs: [
+        "libbase",
+        "libcrypto",
+        "liblog",
+    ],
+}

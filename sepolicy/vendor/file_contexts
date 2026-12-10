@@ -1,3 +1,9 @@
 # Graphics
 /vendor/bin/hw/android\.hardware\.graphics\.composer@3\.3-service    u:object_r:hal_graphics_composer_default_exec:s0
 /vendor/lib(64)?/hw/mapper\.powervr\.so                              u:object_r:same_process_hal_file:s0
+
+# Connectivity (Wi-Fi / Bluetooth)
+/vendor/bin/wmtd                                                     u:object_r:wmtd_exec:s0
+/vendor/bin/connsys_nvram                                             u:object_r:connsys_nvram_exec:s0
+/vendor/bin/hw/android\.hardware\.bluetooth-service\.p30             u:object_r:hal_bluetooth_default_exec:s0
+

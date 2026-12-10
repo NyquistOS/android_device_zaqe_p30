@@ -1,0 +1,33 @@
+//
+// SPDX-FileCopyrightText: The NyquistOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_binary {
+    name: "android.hardware.bluetooth-service.p30",
+    relative_install_path: "hw",
+    vendor: true,
+    srcs: [
+        "BluetoothHci.cpp",
+        "service.cpp",
+    ],
+    init_rc: ["android.hardware.bluetooth-service.p30.rc"],
+    vintf_fragments: ["android.hardware.bluetooth-service.p30.xml"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    shared_libs: [
+        "android.hardware.bluetooth-V1-ndk",
+        "libbase",
+        "libbinder_ndk",
+        "libhidlbase",
+        "liblog",
+        "libutils",
+    ],
+    static_libs: [
+        "android.hardware.bluetooth.async",
+        "android.hardware.bluetooth.hci",
+    ],
+}

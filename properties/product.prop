@@ -2,3 +2,24 @@
 # Drop these once the device boots reliably.
 ro.adb.secure=0
 persist.sys.usb.config=mtp,adb
+
+# Bluetooth class of device 0x32041c, most significant octet first:
+# Audio/Video major class, Portable Audio minor class; Audio, Object
+# Transfer (OPP) and Networking (PAN) service classes.
+bluetooth.device.class_of_device=50,4,28
+
+# Bluetooth: MT6765 has no audio DSP, so there is no A2DP encoder offload
+# (see BLOBS.md). The audio HAL hands PCM to the stack, which encodes it in
+# software (SBC, AAC, aptX, aptX HD, LDAC).
+ro.bluetooth.a2dp_offload.supported=false
+persist.bluetooth.a2dp_offload.disabled=true
+
+# Bluetooth profiles. No telephony, so no HFP audio gateway, PBAP or MAP.
+bluetooth.profile.a2dp.source.enabled=true
+bluetooth.profile.avrcp.target.enabled=true
+bluetooth.profile.gatt.enabled=true
+bluetooth.profile.hid.device.enabled=true
+bluetooth.profile.hid.host.enabled=true
+bluetooth.profile.opp.enabled=true
+bluetooth.profile.pan.nap.enabled=true
+bluetooth.profile.pan.panu.enabled=true

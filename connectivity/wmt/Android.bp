@@ -1,0 +1,30 @@
+//
+// SPDX-FileCopyrightText: The NyquistOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_binary {
+    name: "wmtd",
+    vendor: true,
+    srcs: ["wmtd.cpp"],
+    init_rc: ["wmtd.rc"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    shared_libs: [
+        "libbase",
+        "liblog",
+    ],
+    required: ["WMT_SOC.cfg"],
+}
+
+// WMT core configuration for the P30 board (shared antenna, co-clock with
+// the PMIC). The kernel loads it with request_firmware(); its parser has no
+// comment syntax, so the file carries no header.
+prebuilt_firmware {
+    name: "WMT_SOC.cfg",
+    src: "WMT_SOC.cfg",
+    vendor: true,
+}

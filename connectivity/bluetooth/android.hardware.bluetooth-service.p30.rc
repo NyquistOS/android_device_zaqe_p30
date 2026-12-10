@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: The NyquistOS Project
+# SPDX-License-Identifier: Apache-2.0
+
+service vendor.bluetooth-p30 /vendor/bin/hw/android.hardware.bluetooth-service.p30
+    class hal
+    interface aidl android.hardware.bluetooth.IBluetoothHci/default
+    user bluetooth
+    group bluetooth
+    capabilities BLOCK_SUSPEND
+    task_profiles HighPerformance

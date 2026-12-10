@@ -1,0 +1,31 @@
+# connsys_nvram: factory Wi-Fi/Bluetooth data for the CONNSYS drivers
+type connsys_nvram, domain;
+type connsys_nvram_exec, exec_type, vendor_file_type, file_type;
+
+init_daemon_domain(connsys_nvram)
+
+# Factory records on the read-only nvdata mount.
+r_dir_file(connsys_nvram, nvdata_file)
+
+# Factory backup on the raw nvram partition (root:system 0640, set by
+# connsys_nvram.rc).
+allow connsys_nvram block_device:dir search;
+allow connsys_nvram block_device:lnk_file read;
+allow connsys_nvram nvram_device:lnk_file read;
+allow connsys_nvram nvram_device:blk_file r_file_perms;
+
+# eMMC CID, the hardware identifier behind derived addresses.
+allow connsys_nvram sysfs_devices_block:dir search;
+allow connsys_nvram sysfs_devices_block:lnk_file read;
+allow connsys_nvram sysfs_emmc_cid:file r_file_perms;
+
+# The gen4m NVRAM buffer.
+allow connsys_nvram wmtWifi_device:chr_file w_file_perms;
+
+# The gen4m fallback MAC address (used when the record and the eFuse have
+# none).
+allow connsys_nvram sysfs_wlan_mac_fallback:file w_file_perms;
+# init hands the parameter to the service (chown in wmtd.rc).
+allow init sysfs_wlan_mac_fallback:file { getattr setattr };
+
+set_prop(connsys_nvram, vendor_connsys_nvram_prop)

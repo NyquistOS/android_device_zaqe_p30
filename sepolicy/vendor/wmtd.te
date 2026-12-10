@@ -1,0 +1,13 @@
+# wmtd: CONNSYS (WMT) bring-up and firmware patch lookup
+type wmtd, domain;
+type wmtd_exec, exec_type, vendor_file_type, file_type;
+
+init_daemon_domain(wmtd)
+
+allow wmtd wmtdetect_device:chr_file rw_file_perms;
+allow wmtd stpwmt_device:chr_file rw_file_perms;
+
+# Patch headers are read from /vendor/firmware.
+r_dir_file(wmtd, vendor_fw_file)
+
+set_prop(wmtd, vendor_mtk_wmt_prop)

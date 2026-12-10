@@ -19,3 +19,11 @@ firmware_directories /vendor/firmware/
 # Video codec (kept for the open V4L2 decoder work)
 /dev/video*                 0660   system     media
 /dev/media*                 0660   system     media
+
+# Connectivity (CONNSYS): WMT core, Wi-Fi power/mode control, Bluetooth HCI.
+# /dev/wmtWifi goes to wifi only after connsys_nvram has handed the factory
+# record to the driver (connectivity/nvram/connsys_nvram.rc).
+/dev/wmtdetect              0660   system     system
+/dev/stpwmt                 0660   system     system
+/dev/wmtWifi                0660   system     system
+/dev/stpbt                  0660   bluetooth  bluetooth

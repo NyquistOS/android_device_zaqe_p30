@@ -13,6 +13,13 @@ vendor_dlkm   /vendor_dlkm   erofs ro wait,slotselect,avb=vbmeta_vendor,logical,
 /dev/block/by-name/metadata  /metadata  f2fs  noatime,nosuid,nodev,discard  wait,check,formattable,first_stage_mount
 /dev/block/by-name/userdata  /data      f2fs  noatime,nosuid,nodev,discard,inlinecrypt,reserve_root=32768,resgid=1065  latemount,wait,check,formattable,quota,reservedsize=128m,checkpoint=fs,fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized,keydirectory=/metadata/vold/metadata_encryption,fsverity
 
+# Factory calibration (Wi-Fi/Bluetooth NVRAM records, read by
+# connectivity/nvram). Mounted read-only and never checked, repaired or
+# formatted: it holds per-unit data that cannot be regenerated. nofail
+# keeps a damaged partition from stopping the boot; the reader then falls
+# back to the backup on the raw nvram partition.
+/dev/block/by-name/nvdata  /mnt/vendor/nvdata  ext4  ro,noatime,nosuid,nodev,noexec  wait,nofail
+
 # microSD
 /devices/platform/11240000.mmc*  auto  auto  defaults  voldmanaged=sdcard1:auto,encryptable=userdata
 # USB OTG storage

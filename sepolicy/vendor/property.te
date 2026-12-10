@@ -1,0 +1,2 @@
+# Factory Wi-Fi/Bluetooth data, published by connsys_nvram
+vendor_internal_prop(vendor_connsys_nvram_prop)

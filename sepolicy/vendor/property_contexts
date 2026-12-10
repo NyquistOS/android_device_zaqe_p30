@@ -1,0 +1,2 @@
+# Factory Wi-Fi/Bluetooth data, published by connsys_nvram
+ro.vendor.connsys.nvram.    u:object_r:vendor_connsys_nvram_prop:s0

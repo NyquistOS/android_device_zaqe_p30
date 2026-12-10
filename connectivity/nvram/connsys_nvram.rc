@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: The NyquistOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+# Applies the factory Wi-Fi/Bluetooth data. Started from wmtd.rc once the
+# CONNSYS drivers are loaded. Reads the nvdata records (root:system and
+# root:bluetooth, 0660) and, when those are unusable, the raw nvram
+# partition, which init makes group-readable by system for it.
+
+on early-fs
+    # Mount point of the read-only factory data partition (fstab.mt6765),
+    # created here so it carries its nvdata_file label.
+    mkdir /mnt/vendor/nvdata 0771 system system
+    # Raw factory backup: read-only for the system group, written by no one.
+    chown root system /dev/block/by-name/nvram
+    chmod 0640 /dev/block/by-name/nvram
+
+service vendor.connsys_nvram /vendor/bin/connsys_nvram
+    user system
+    group system bluetooth
+    oneshot
+    disabled
+
+# The Wi-Fi HAL can only open /dev/wmtWifi once the factory record has been
+# handed to the driver (or the attempt has finished), so Wi-Fi never starts
+# uncalibrated by racing this service.
+on property:init.svc.vendor.connsys_nvram=stopped
+    chown wifi wifi /dev/wmtWifi

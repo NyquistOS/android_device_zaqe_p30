@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The NyquistOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- CONNSYS soc1_0 Wi-Fi (gen4m driver): 2.4 and 5 GHz, 802.11n/ac, 1x1,
+     no 802.11ax, no 6 GHz. Values below match what the driver build
+     advertises to cfg80211 and through its vendor commands. -->
+<resources>
+    <!-- Bands. 5 GHz is enabled by the factory NVRAM record
+         (connectivity/nvram); the firmware can still report it fused off. -->
+    <bool name="config_wifi5ghzSupport">true</bool>
+
+    <!-- Security. SAE (including hash-to-element) runs in wpa_supplicant
+         over the driver's external authentication; DPP and FT AKMs are
+         advertised. 192-bit enterprise is not (no GCMP-256 on connac 1). -->
+    <bool name="config_wifiSaeH2eSupported">true</bool>
+    <bool name="config_wifiDppAkmSupported">true</bool>
+    <bool name="config_wifi_fast_bss_transition_enabled">true</bool>
+
+    <!-- Scanning: hardware PNO (scheduled scan). -->
+    <bool name="config_wifi_background_scan_support">true</bool>
+
+    <!-- MAC randomization: wlan0 and the P2P device address can be set by
+         the host. -->
+    <bool name="config_wifi_connected_mac_randomization_supported">true</bool>
+    <bool name="config_wifi_p2p_mac_randomization_supported">true</bool>
+
+    <!-- No TWT (Wi-Fi 6 feature). -->
+    <bool name="config_wifiTwtSupported">false</bool>
+
+    <!-- No telephony: learn the regulatory country from nearby access
+         points. Until then the driver stays in world mode. -->
+    <bool name="config_wifiUpdateCountryCodeFromScanResultGeneric">true</bool>
+
+    <!-- Soft AP: driver offloaded ACS (vendor command), 802.11ac, SAE.
+         Channel lists exclude DFS channels; the framework filters them by
+         the current country. -->
+    <bool name="config_wifi_softap_acs_supported">true</bool>
+    <bool name="config_wifi_softap_ieee80211ac_supported">true</bool>
+    <bool name="config_wifi_softap_sae_supported">true</bool>
+    <string name="config_wifiSoftap2gChannelList">1-13</string>
+    <string name="config_wifiSoftap5gChannelList">36,40,44,48,149,153,157,161,165</string>
+</resources>

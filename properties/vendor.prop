@@ -11,3 +11,7 @@ debug.hwui.renderer=skiagl
 
 # USB
 vendor.usb.controller=musb-hdrc
+
+# Wi-Fi: the gen4m driver brings soft AP up on ap0 (wlan0 and p2p0 are the
+# HAL defaults)
+ro.vendor.wifi.sap.interface=ap0

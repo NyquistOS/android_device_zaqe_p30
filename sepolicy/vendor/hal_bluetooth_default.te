@@ -1,0 +1,5 @@
+# android.hardware.bluetooth-service.p30 over /dev/stpbt
+allow hal_bluetooth_default stpbt_device:chr_file rw_file_perms;
+
+# Factory address and radio settings (connsys_nvram).
+get_prop(hal_bluetooth_default, vendor_connsys_nvram_prop)

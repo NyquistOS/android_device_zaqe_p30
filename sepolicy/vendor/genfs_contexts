@@ -1,0 +1,5 @@
+# eMMC CID (connsys_nvram)
+genfscon sysfs /devices/platform/11230000.mmc/mmc_host/mmc0/mmc0:0001/cid u:object_r:sysfs_emmc_cid:s0
+
+# gen4m fallback Wi-Fi MAC address parameter (connsys_nvram)
+genfscon sysfs /module/wlan_drv_gen4m_6765/parameters/mac_fallback u:object_r:sysfs_wlan_mac_fallback:s0

@@ -4,9 +4,10 @@
 # Source: vendor partition of the MediaTek MT6765 Android 15 BSP build for
 # the P30 (k62v1_64_bsp), with the P30 driver fixes applied.
 #
-# Policy: only graphics blobs are allowed here. Everything else is built
-# from source (AOSP / LineageOS) or is being reimplemented (media decode:
-# open V4L2 driver + Codec2 V4L2; audio: clean hifi path).
+# Policy: only graphics blobs and firmware loaded by the kernel are allowed
+# here. Everything else is built from source (AOSP / LineageOS) or is being
+# reimplemented (media decode: open V4L2 driver + Codec2 V4L2; audio: clean
+# hifi path).
 
 # Graphics - PowerVR GE8320 (Rogue) userspace and firmware
 vendor/bin/hw/android.hardware.graphics.allocator-V2-service-mediatek
@@ -82,3 +83,11 @@ vendor/lib/libsdrparser.so
 vendor/lib/vendor.mediatek.hardware.mms-V1-ndk.so
 vendor/lib/vendor.mediatek.hardware.pq@2.0.so
 vendor/lib/vendor.mediatek.hardware.pq_aidl-V2-ndk.so
+
+# Connectivity - CONNSYS firmware, loaded by the WMT core and the gen4m
+# Wi-Fi driver with request_firmware()
+vendor/firmware/soc1_0_patch_mcu_1_1_hdr.bin
+vendor/firmware/soc1_0_ram_bt_1_1_hdr.bin
+vendor/firmware/soc1_0_ram_mcu_1_1_hdr.bin
+vendor/firmware/soc1_0_ram_wifi_1_1_hdr.bin
+vendor/firmware/WIFI_RAM_CODE_soc1_0_1_1.bin

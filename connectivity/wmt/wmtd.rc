@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: The NyquistOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+# CONNSYS (Wi-Fi / Bluetooth) bring-up. Of the connectivity modules, only
+# bt_drv_connac1x (and through it wmt_drv) is in the vendor_dlkm
+# modules.load list; loading them registers the drivers, and the hardware
+# is only brought up by wmtd. Everything that needs an initialised WMT core
+# is loaded here, in order.
+
+on post-fs-data
+    mkdir /data/vendor/wifi 0770 wifi wifi
+    mkdir /data/vendor/wifi/wpa 0770 wifi wifi
+    mkdir /data/vendor/wifi/wpa/sockets 0770 wifi wifi
+
+on boot
+    # WMT core, with btif/connadp/conn_md pulled in through modules.dep.
+    exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -a -d /vendor/lib/modules wmt_drv
+    start wmtd
+
+# wmtd sets this once the WMT core is initialised and the STP mode is set.
+on property:vendor.connsys.driver.ready=yes
+    # cfg80211 pulls in rfkill from system_dlkm.
+    exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -a -d /vendor/lib/modules wmt_chrdev_wifi wlan_drv_gen4m_6765 bt_drv_connac1x
+    chown system system /proc/driver/wmt_dbg
+    chown system system /proc/driver/wmt_aee
+    chown bluetooth bluetooth /proc/driver/bt_dbg
+    # Written by connsys_nvram: the Wi-Fi MAC address used when neither the
+    # factory record nor the eFuse holds one.
+    chown system system /sys/module/wlan_drv_gen4m_6765/parameters/mac_fallback
+    # Factory Wi-Fi/Bluetooth data (connectivity/nvram).
+    start vendor.connsys_nvram
+
+service wmtd /vendor/bin/wmtd
+    class core
+    user system
+    group system
+    disabled

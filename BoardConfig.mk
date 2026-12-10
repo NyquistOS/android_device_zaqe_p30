@@ -166,5 +166,27 @@ BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX_LOCATION := 4
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/configs/vintf/manifest.xml
 DEVICE_MATRIX_FILE := $(DEVICE_PATH)/configs/vintf/compatibility_matrix.xml
 
+# Wi-Fi: CONNSYS gen4m driver. /dev/wmtWifi powers the function on and off
+# ("1"/"0") and selects the interface mode ("STA"/"AP"/"P2P").
+BOARD_WLAN_DEVICE := MediaTek
+BOARD_HOSTAPD_DRIVER := NL80211
+BOARD_HOSTAPD_PRIVATE_LIB := lib_driver_cmd_mtk
+BOARD_WPA_SUPPLICANT_DRIVER := NL80211
+BOARD_WPA_SUPPLICANT_PRIVATE_LIB := lib_driver_cmd_mtk
+WIFI_DRIVER_FW_PATH_PARAM := "/dev/wmtWifi"
+WIFI_DRIVER_FW_PATH_STA := "STA"
+WIFI_DRIVER_FW_PATH_AP := "AP"
+WIFI_DRIVER_FW_PATH_P2P := "P2P"
+WIFI_DRIVER_STATE_CTRL_PARAM := "/dev/wmtWifi"
+WIFI_DRIVER_STATE_ON := "1"
+WIFI_DRIVER_STATE_OFF := "0"
+WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
+WPA_SUPPLICANT_VERSION := VER_0_8_X
+# Interface concurrency: the matrix the gen4m driver reports through its
+# vendor command, which the HAL switches to after the first chip configure.
+# Declaring it here gives the framework the same view from first boot
+# (STA + soft AP and STA + P2P concurrently, without a chip mode switch).
+WIFI_HAL_INTERFACE_COMBINATIONS := {{{STA}, 2}}, {{{AP_BRIDGED}, 1}}, {{{STA}, 1}, {{AP}, 1}}, {{{STA}, 1}, {{P2P}, 1}}, {{{STA}, 1}, {{NAN}, 1}}
+
 # Inherit the proprietary files
 include vendor/zaqe/p30/BoardConfigVendor.mk
