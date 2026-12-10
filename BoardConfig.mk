@@ -4,7 +4,23 @@
 #
 
 DEVICE_PATH := device/zaqe/p30
+
+# Kernel. TARGET_KERNEL_VARIANT selects the prebuilt kernel; set it in the
+# environment or on the m command line ("m TARGET_KERNEL_VARIANT=ack ...").
+#   mtk  MediaTek 6.6 kernel (default), device/zaqe/p30-kernel, built from
+#        NyquistOS/android_kernel_zaqe_mt6765{,-modules}; see its README.
+#   ack  Android Common Kernel 6.18, device/zaqe/p30-kernel-ack, the Kleaf
+#        dist of kernel_common and kernel_devices_zaqe_p30; see its README.
+TARGET_KERNEL_VARIANT ?= mtk
+ifeq ($(TARGET_KERNEL_VARIANT),mtk)
 KERNEL_PATH := device/zaqe/p30-kernel
+TARGET_KERNEL_VERSION := 6.6
+else ifeq ($(TARGET_KERNEL_VARIANT),ack)
+KERNEL_PATH := device/zaqe/p30-kernel-ack
+TARGET_KERNEL_VERSION := 6.18
+else
+$(error TARGET_KERNEL_VARIANT is "$(TARGET_KERNEL_VARIANT)"; use mtk or ack)
+endif
 
 # A/B
 AB_OTA_UPDATER := true
@@ -69,11 +85,8 @@ BOARD_EXCLUDE_KERNEL_FROM_RECOVERY_IMAGE := true
 BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT := true
 BOARD_MOVE_GSI_AVB_KEYS_TO_VENDOR_BOOT := true
 
-# Kernel: milestone 1 uses the MediaTek 6.6 kernel built from
-# NyquistOS/android_kernel_zaqe_mt6765{,-modules}; see the kernel repo
-# README for how the prebuilt is produced.
+# Kernel: prebuilt, from KERNEL_PATH (TARGET_KERNEL_VARIANT, above).
 TARGET_FORCE_PREBUILT_KERNEL := true
-TARGET_KERNEL_VERSION := 6.6
 BOARD_KERNEL_IMAGE_NAME := Image.gz
 TARGET_PREBUILT_KERNEL := $(KERNEL_PATH)/Image.gz
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
