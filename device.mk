@@ -199,6 +199,20 @@ PRODUCT_PACKAGES += \
     android.hardware.usb.gadget-service.mediatek \
     init.mt6765.usb.rc
 
+# USB accessory mode: the configfs accessory function of either kernel.
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.usb.accessory.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.accessory.xml
+
+# USB host (OTG): on the MediaTek 6.6 kernel, the musb controller switches
+# to host mode when the AW35615 attaches as a source (or on the ID pin), and
+# the BQ25601 boost supplies VBUS. The Android Common Kernel builds musb as
+# a gadget only, without the AW35615, until its OTG step (AW35615 in
+# fusb302 with the musb role switch).
+ifneq ($(TARGET_KERNEL_VARIANT),ack)
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.usb.host.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.host.xml
+endif
+
 # Wi-Fi: AOSP HAL + supplicant with the LineageOS hardware/mediatek legacy
 # HAL and driver command libraries.
 PRODUCT_SOONG_NAMESPACES += \
