@@ -1,0 +1,2 @@
+# setprop of the DSD decoder options from adb shell.
+set_prop(shell, nyquist_dsd_prop)

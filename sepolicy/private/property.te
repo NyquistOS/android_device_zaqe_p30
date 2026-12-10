@@ -1,0 +1,2 @@
+# Options of the DSD to PCM conversion of c2.android.dsd.decoder, set by the NyquistOS settings.
+system_internal_prop(nyquist_dsd_prop)

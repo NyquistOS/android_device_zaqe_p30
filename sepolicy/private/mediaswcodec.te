@@ -1,0 +1,2 @@
+# The DSD decoder reads its conversion options.
+get_prop(mediaswcodec, nyquist_dsd_prop)
