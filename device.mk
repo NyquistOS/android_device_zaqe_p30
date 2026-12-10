@@ -141,6 +141,12 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/init/init.mt6765.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.mt6765.rc \
     $(LOCAL_PATH)/configs/init/ueventd.mt6765.rc:$(TARGET_COPY_OUT_VENDOR)/etc/ueventd.rc
 
+# IPsec: multinetworking tunnels (XFRM interfaces) and tunnel migration
+# (XFRM_MIGRATE), in both kernels.
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.software.ipsec_tunnel_migration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.ipsec_tunnel_migration.xml \
+    frameworks/native/data/etc/android.software.ipsec_tunnels.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.ipsec_tunnels.xml
+
 # Media: Codec2 V4L2 components (external/v4l2_codec2, stateless backend)
 # over the open MT6765 V4L2 decoder for AVC, HEVC and MPEG-2, ranked ahead
 # of the AOSP Codec2 software components.
