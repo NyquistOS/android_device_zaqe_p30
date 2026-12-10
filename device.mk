@@ -188,6 +188,11 @@ PRODUCT_PACKAGES += \
     android.hardware.sensors-service.multihal \
     sensors.p30
 
+# Touchscreen: Hynitron CST328, which tracks five fingers, each with its own
+# contact ID (five multitouch slots in the hynitron_cstxxx driver).
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.touchscreen.multitouch.jazzhand.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.multitouch.jazzhand.xml
+
 # USB (LineageOS hardware/mediatek, open source)
 PRODUCT_PACKAGES += \
     android.hardware.usb-service.mediatek \
