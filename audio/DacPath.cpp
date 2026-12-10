@@ -33,7 +33,6 @@ constexpr int kDefaultDevice = 8;
 // its "DAC" prefix, per channel ("Left", "Right"). The others (filters,
 // DPLL, master trim, THD compensation, balance) are the user's settings:
 // the HAL leaves them alone.
-constexpr char kFrontEndHdClockCtl[] = "deep_buffer_dl_hd_Switch";
 constexpr char kI2s1Ctl[] = "Audio_I2S1_Setting";
 constexpr char kVolumeRampRateCtl[] = "DAC Volume Ramp Rate";
 constexpr const char* kMuteCtls[2] = {"DAC Left Digital Playback Switch",
@@ -130,18 +129,16 @@ void DacPath::resolveLocked() {
                    << ", the DAC stays muted";
         return;
     }
-    mControls.frontEndHdClock = getCtl(mMixer, kFrontEndHdClockCtl);
     mControls.i2s1 = getCtl(mMixer, kI2s1Ctl);
     mControls.volumeRampRate = getCtl(mMixer, kVolumeRampRateCtl);
     for (int i = 0; i < 2; ++i) {
         mControls.mute[i] = getCtl(mMixer, kMuteCtls[i]);
         mControls.volume[i] = getCtl(mMixer, kVolumeCtls[i]);
     }
-    // Known state, also after a restart of the HAL: the front end on the
-    // APLL ("HD") clock at every rate (the driver only forces it above
-    // 48 kHz), DACs muted at 0 dB, the I2S1 pins released. The controls'
-    // state is unknown: write all of them.
-    setEnum(mControls.frontEndHdClock, "On");
+    // Known state, also after a restart of the HAL: DACs muted at 0 dB,
+    // the I2S1 pins released. The controls' state is unknown: write all of
+    // them. (The front end always runs from the audio PLL: the kernel has
+    // no clock switch for it.)
     mDacMuted = {false, false};
     mDacStep = {-1, -1};
     mMuted = true;

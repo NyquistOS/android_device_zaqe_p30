@@ -93,7 +93,6 @@ class DacPath {
 
   private:
     struct Controls {
-        struct mixer_ctl* frontEndHdClock = nullptr;
         struct mixer_ctl* i2s1 = nullptr;
         struct mixer_ctl* volumeRampRate = nullptr;
         struct mixer_ctl* mute[2] = {};
