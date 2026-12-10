@@ -197,18 +197,61 @@ BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
 SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/public
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/private
 
-# AVB
+# AVB: verified boot, with verification and dm-verity on. The stock LK of
+# a locked P30 boots only a vbmeta signed with the owner's AVB key, and the
+# chain keeps the layout of the P30's own firmware:
+#   vbmeta         rollback location 0: chains boot (location 3),
+#                  vbmeta_system (2) and vbmeta_vendor (4), and holds the
+#                  hashes of init_boot, vendor_boot and dtbo;
+#   vbmeta_system  hashtrees of system, system_dlkm and product;
+#   vbmeta_vendor  hashtrees of vendor and vendor_dlkm.
+# Every image is signed with one key: NYQUIST_AVB_KEY, the owner's RSA-2048
+# private key in PEM, taken from the environment or the m command line
+# ("m NYQUIST_AVB_KEY=vendor/nyquist-priv/avb/key.pem ..."). Soong only
+# takes key paths inside the source tree, so the path is relative to it:
+# keep the key where it is and link its directory into the tree, outside
+# any repository (vendor/nyquist-priv/avb -> the key's directory). The key
+# itself is never copied. Without NYQUIST_AVB_KEY, the build signs with the
+# public AOSP test key and marks the images as developer images: they boot
+# only on an unlocked P30.
+# All rollback indexes are 0, as on the P30's own firmware. Raising them is
+# one-way on a locked device: it then refuses every older image, the
+# original firmware included.
 BOARD_AVB_ENABLE := true
-BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3
+ifdef NYQUIST_AVB_KEY
+  ifneq ($(filter /% ~% ../%,$(NYQUIST_AVB_KEY)),)
+    $(error NYQUIST_AVB_KEY is "$(NYQUIST_AVB_KEY)": give a path inside the source tree, such as vendor/nyquist-priv/avb/key.pem with vendor/nyquist-priv/avb linked to the key's directory)
+  endif
+  ifeq ($(wildcard $(NYQUIST_AVB_KEY)),)
+    $(error NYQUIST_AVB_KEY is "$(NYQUIST_AVB_KEY)", which does not exist)
+  endif
+  NYQUIST_AVB_KEY_PATH := $(NYQUIST_AVB_KEY)
+else
+  $(warning ************************************************************)
+  $(warning NYQUIST_AVB_KEY is not set: signing the images with the public)
+  $(warning AOSP test key. This is a developer build: a locked P30 will not)
+  $(warning boot it. Set NYQUIST_AVB_KEY to the owner's AVB private key.)
+  $(warning ************************************************************)
+  NYQUIST_AVB_KEY_PATH := external/avb/test/data/testkey_rsa2048.pem
+  BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --prop com.nyquistos.developer_image:true
+  TARGET_VENDOR_PROP += $(DEVICE_PATH)/properties/vendor_developer_image.prop
+endif
+BOARD_AVB_ALGORITHM := SHA256_RSA2048
+BOARD_AVB_KEY_PATH := $(NYQUIST_AVB_KEY_PATH)
+BOARD_AVB_ROLLBACK_INDEX := 0
+BOARD_AVB_BOOT_ALGORITHM := SHA256_RSA2048
+BOARD_AVB_BOOT_KEY_PATH := $(NYQUIST_AVB_KEY_PATH)
+BOARD_AVB_BOOT_ROLLBACK_INDEX := 0
+BOARD_AVB_BOOT_ROLLBACK_INDEX_LOCATION := 3
 BOARD_AVB_VBMETA_SYSTEM := product system system_dlkm
-BOARD_AVB_VBMETA_SYSTEM_KEY_PATH := external/avb/test/data/testkey_rsa2048.pem
 BOARD_AVB_VBMETA_SYSTEM_ALGORITHM := SHA256_RSA2048
-BOARD_AVB_VBMETA_SYSTEM_ROLLBACK_INDEX := $(PLATFORM_SECURITY_PATCH_TIMESTAMP)
+BOARD_AVB_VBMETA_SYSTEM_KEY_PATH := $(NYQUIST_AVB_KEY_PATH)
+BOARD_AVB_VBMETA_SYSTEM_ROLLBACK_INDEX := 0
 BOARD_AVB_VBMETA_SYSTEM_ROLLBACK_INDEX_LOCATION := 2
 BOARD_AVB_VBMETA_VENDOR := vendor vendor_dlkm
-BOARD_AVB_VBMETA_VENDOR_KEY_PATH := external/avb/test/data/testkey_rsa2048.pem
 BOARD_AVB_VBMETA_VENDOR_ALGORITHM := SHA256_RSA2048
-BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX := $(PLATFORM_SECURITY_PATCH_TIMESTAMP)
+BOARD_AVB_VBMETA_VENDOR_KEY_PATH := $(NYQUIST_AVB_KEY_PATH)
+BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX := 0
 BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX_LOCATION := 4
 
 # VINTF

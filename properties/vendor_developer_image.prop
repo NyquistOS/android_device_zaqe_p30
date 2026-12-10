@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: The NyquistOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+# Developer image: signed with the public AOSP test key (NYQUIST_AVB_KEY
+# not set, BoardConfig.mk).
+ro.vendor.nyquist.developer_image=true

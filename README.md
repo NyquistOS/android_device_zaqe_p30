@@ -90,6 +90,29 @@ lunch lineage_p30-$(source vendor/lineage/vars/aosp_target_release && echo $aosp
 m bacon
 ```
 
+### Verified boot
+
+A locked P30 boots only images whose `vbmeta` is signed with its owner's
+AVB key. Give the build that key, an RSA-2048 private key in PEM. Soong
+takes key paths only inside the source tree, so link the key's directory
+into it, outside any repository, and pass the path relative to the top of
+the tree; the key is read in place and never copied:
+
+```
+mkdir -p vendor/nyquist-priv
+ln -s /path/to/keys/avb vendor/nyquist-priv/avb
+m NYQUIST_AVB_KEY=vendor/nyquist-priv/avb/avb_prvk.pem bacon
+```
+
+`vbmeta` (rollback location 0) chains `boot` (location 3), `vbmeta_system`
+(2) and `vbmeta_vendor` (4), all signed with the same key, and holds the
+hashes of `init_boot`, `vendor_boot` and `dtbo`; `vbmeta_system` and
+`vbmeta_vendor` hold the hashtrees of the logical partitions. All rollback
+indexes are 0. Without `NYQUIST_AVB_KEY`, the build warns, signs with the
+public AOSP test key and marks the result as a developer image
+(`com.nyquistos.developer_image` in `vbmeta`,
+`ro.vendor.nyquist.developer_image`): it boots only on an unlocked P30.
+
 ## Extracting the blobs
 
 The blobs come from the vendor partition of the MediaTek BSP build, not
