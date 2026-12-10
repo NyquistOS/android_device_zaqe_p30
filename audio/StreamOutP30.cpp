@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <ctime>
 #include <limits>
+#include <optional>
 
 #include <android-base/logging.h>
 #include <audio_utils/clock.h>
@@ -40,6 +41,34 @@ bool isJack(const AudioDevice& device) {
     return device.type.connection == AudioDeviceDescription::CONNECTION_ANALOG;
 }
 
+// The stream's format, as the reference implementation translates it into a
+// tinyalsa format (alsa::getPcmConfig), and its channel count.
+std::optional<PcmConverter> makeConverter(const std::optional<struct pcm_config>& config) {
+    if (!config.has_value()) return std::nullopt;
+    SampleFormat format;
+    switch (config->format) {
+        case PCM_FORMAT_S16_LE:
+            format = SampleFormat::kInt16;
+            break;
+        case PCM_FORMAT_S32_LE:
+            format = SampleFormat::kInt32;
+            break;
+        case PCM_FORMAT_FLOAT_LE:
+            format = SampleFormat::kFloat;
+            break;
+        case PCM_FORMAT_S24_LE:  // AUDIO_FORMAT_PCM_8_24_BIT
+            format = SampleFormat::kQ8_23;
+            break;
+        case PCM_FORMAT_S24_3LE:  // AUDIO_FORMAT_PCM_24_BIT_PACKED
+            format = SampleFormat::kPacked24;
+            break;
+        default:
+            return std::nullopt;
+    }
+    if (!PcmConverter::isSupported(format, config->channels)) return std::nullopt;
+    return PcmConverter(format, config->channels);
+}
+
 }  // namespace
 
 StreamOutP30::StreamOutP30(StreamContext&& context, const SourceMetadata& sourceMetadata,
@@ -48,10 +77,31 @@ StreamOutP30::StreamOutP30(StreamContext&& context, const SourceMetadata& source
     : StreamOut(std::move(context), offloadInfo),
       StreamAlsaBase(&mContextInstance, sourceMetadata, kWriteRetries),
       mDacPath(std::move(dacPath)),
-      mHwVolumes(mConfig.has_value() ? mConfig->channels : 2, 1.0f) {}
+      mConverter(makeConverter(mConfig)),
+      mHwVolumes(mConfig.has_value() ? mConfig->channels : 2, 1.0f) {
+    if (!mConverter.has_value()) return;
+    mPcmConfig.channels = 2;
+    mPcmConfig.rate = mSampleRate;
+    mPcmConfig.format = mConverter->pcmWord() == PcmWord::kS16 ? PCM_FORMAT_S16_LE
+                                                                : PCM_FORMAT_S32_LE;
+    if (!mConverter->isPassthrough()) {
+        mPcmBufferFrames = std::max<size_t>(mBufferSizeFrames, 1);
+        mPcmBuffer.resize(mPcmBufferFrames * mConverter->pcmFrameSize() / sizeof(int32_t));
+    }
+}
 
 StreamOutP30::~StreamOutP30() {
     cleanupWorker();
+}
+
+::android::status_t StreamOutP30::init(DriverCallbackInterface* callback) {
+    if (auto status = StreamAlsaBase::init(callback); status != ::android::OK) return status;
+    if (!mConverter.has_value()) {
+        LOG(ERROR) << __func__ << ": cannot play " << mConfig->channels
+                   << " channels in tinyalsa format " << mConfig->format;
+        return ::android::NO_INIT;
+    }
+    return ::android::OK;
 }
 
 std::vector<alsa::DeviceProfile> StreamOutP30::getDeviceProfiles() {
@@ -62,12 +112,14 @@ bool StreamOutP30::openPcmLocked(bool preempt) {
     const float left = mHwVolumes.empty() ? 1.0f : mHwVolumes.front();
     const float right = mHwVolumes.empty() ? 1.0f : mHwVolumes.back();
     if (!mDacPath->claim(this, preempt, left, right)) return false;
-    if (openDeviceProxies(&mAlsaDeviceProxies) != ::android::OK) {
+    alsa::DeviceProxy proxy = alsa::openProxyForAttachedDevice(mDacPath->getDeviceProfile(),
+                                                                &mPcmConfig, mBufferSizeFrames);
+    if (proxy.get() == nullptr) {
         LOG(ERROR) << __func__ << ": cannot open the DAC front end";
-        mAlsaDeviceProxies.clear();
         mDacPath->release(this);
         return false;
     }
+    mAlsaDeviceProxies.push_back(std::move(proxy));
     mUnmuted = false;
     mFramesSinceOpen = 0;
     return true;
@@ -105,14 +157,8 @@ void StreamOutP30::closePcmLocked() {
         if (!hasPcmLocked() && mJackRouted) openPcmLocked(false /*preempt*/);
         if (hasPcmLocked()) {
             mPacing = false;
-            const size_t bytes = frameCount * mFrameSizeBytes;
-            alsa::applyGain(buffer, mGain, bytes, mConfig->format, mConfig->channels);
+            writeLocked(buffer, frameCount);
             alsa_device_proxy* proxy = mAlsaDeviceProxies.front().get();
-            if (int ret = proxy_write_with_retries(proxy, buffer, bytes, mReadWriteRetries);
-                ret != 0) {
-                LOG(WARNING) << __func__ << ": write failed: " << ret;
-            }
-            mFramesSinceOpen += frameCount;
             if (!mUnmuted && proxy->pcm != nullptr &&
                 mFramesSinceOpen >= pcm_get_buffer_size(proxy->pcm) / 2) {
                 // Past the start threshold (tinyalsa's default, half the
@@ -130,6 +176,33 @@ void StreamOutP30::closePcmLocked() {
     *actualFrameCount = frameCount;
     *latencyMs = getContext().getNominalLatencyMs();
     return ::android::OK;
+}
+
+void StreamOutP30::writeLocked(void* buffer, size_t frameCount) {
+    alsa_device_proxy* proxy = mAlsaDeviceProxies.front().get();
+    const float gain = mGain;
+    const size_t pcmFrameSize = mConverter->pcmFrameSize();
+    auto* in = static_cast<uint8_t*>(buffer);
+    while (frameCount > 0) {
+        // Stereo 16 and 32-bit frames are written as they are; the others
+        // are converted, a buffer at a time.
+        size_t frames = frameCount;
+        void* pcmData = in;
+        if (!mConverter->isPassthrough()) {
+            frames = std::min(frameCount, mPcmBufferFrames);
+            mConverter->convert(in, mPcmBuffer.data(), frames);
+            pcmData = mPcmBuffer.data();
+        }
+        const size_t bytes = frames * pcmFrameSize;
+        alsa::applyGain(pcmData, gain, bytes, mPcmConfig.format, mPcmConfig.channels);
+        if (int ret = proxy_write_with_retries(proxy, pcmData, bytes, mReadWriteRetries);
+            ret != 0) {
+            LOG(WARNING) << __func__ << ": write failed: " << ret;
+        }
+        mFramesSinceOpen += frames;
+        in += frames * mConverter->streamFrameSize();
+        frameCount -= frames;
+    }
 }
 
 void StreamOutP30::pace(size_t frameCount) {

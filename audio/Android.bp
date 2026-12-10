@@ -3,6 +3,24 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 
+// The parts of the HAL that are plain computation (sample conversion), kept
+// free of Android-only dependencies so that their unit tests run on the
+// host as well as on the device.
+cc_library_static {
+    name: "libaudiohalp30",
+    host_supported: true,
+    vendor_available: true,
+    srcs: [
+        "PcmConverter.cpp",
+    ],
+    export_include_dirs: ["."],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+}
+
 // Audio core HAL: the AOSP AIDL reference implementation (configuration,
 // usb, r_submix and bluetooth modules) with a device "primary" module that
 // drives the ES9018K2M path through tinyalsa.
@@ -25,7 +43,10 @@ cc_binary {
     // The stream headers include "alsa/UtilsAlsa.h" relative to the
     // reference implementation.
     include_dirs: ["hardware/interfaces/audio/aidl/default"],
-    static_libs: ["libaudioserviceexampleimpl"],
+    static_libs: [
+        "libaudiohalp30",
+        "libaudioserviceexampleimpl",
+    ],
     shared_libs: [
         "android.hardware.bluetooth.audio-impl",
         "libaudio_aidl_conversion_common_ndk",
@@ -112,4 +133,22 @@ prebuilt_etc {
     src: "apex/com.nyquistos.hardware.audio.xml",
     sub_dir: "vintf",
     installable: false, // installed in com.nyquistos.hardware.audio
+}
+
+cc_test {
+    name: "audiohalp30_test",
+    host_supported: true,
+    srcs: [
+        "tests/PcmConverterTest.cpp",
+    ],
+    static_libs: ["libaudiohalp30"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    test_suites: ["general-tests"],
+    test_options: {
+        unit_test: true,
+    },
 }

@@ -14,6 +14,7 @@
 #include <android-base/thread_annotations.h>
 
 #include "DacPath.h"
+#include "PcmConverter.h"
 #include "core-impl/Stream.h"
 #include "core-impl/StreamAlsaBase.h"
 
@@ -23,9 +24,12 @@ namespace aidl::android::hardware::audio::core::p30 {
 //
 // Routed to the jack, it writes into the deep-buffer PCM with blocking
 // writes, and the position it reports comes from the hardware pointer, so
-// the framework is paced by the DAC clock. Routed to the stub device (the
-// jack is empty) or while another stream holds the DAC, it has no PCM and
-// consumes data in real time.
+// the framework is paced by the DAC clock. The PCM is always stereo (one
+// channel per DAC) and plays 16-bit streams as S16_LE, everything else as
+// S32_LE: see PcmConverter. One PCM frame is one frame of the stream.
+//
+// Routed to the stub device (the jack is empty) or while another stream
+// holds the DAC, it has no PCM and consumes data in real time.
 //
 // The front end has no pause trigger: pausing and draining release the DAC
 // (muted, then stopped), resuming claims it again. See DacPath for the
@@ -41,6 +45,7 @@ class StreamOutP30 final : public StreamOut, public StreamAlsaBase {
     ~StreamOutP30();
 
     // Methods of 'DriverInterface', called on the worker thread.
+    ::android::status_t init(DriverCallbackInterface* callback) override;
     ::android::status_t drain(StreamDescriptor::DrainMode mode) override;
     ::android::status_t flush() override;
     ::android::status_t pause() override;
@@ -65,9 +70,19 @@ class StreamOutP30 final : public StreamOut, public StreamAlsaBase {
     bool openPcmLocked(bool preempt) REQUIRES(mLock);
     void closePcmLocked() REQUIRES(mLock);
     bool hasPcmLocked() const REQUIRES(mLock) { return !mAlsaDeviceProxies.empty(); }
+    void writeLocked(void* buffer, size_t frameCount) REQUIRES(mLock);
     void pace(size_t frameCount);
 
     const std::shared_ptr<DacPath> mDacPath;
+    // Unset if the stream's format cannot be played; init() then fails.
+    const std::optional<PcmConverter> mConverter;
+    // What the PCM is opened with: the stream's rate, two channels and the
+    // converter's word.
+    struct pcm_config mPcmConfig = {};
+    // Converted frames on their way to the PCM, sized for a whole buffer of
+    // the stream once and for all. Worker thread only.
+    std::vector<int32_t> mPcmBuffer;
+    size_t mPcmBufferFrames = 0;
 
     // Guards the PCM (mAlsaDeviceProxies of the base class) against
     // setConnectedDevices, which closes it from a Binder thread.

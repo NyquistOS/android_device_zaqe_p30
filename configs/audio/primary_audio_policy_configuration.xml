@@ -14,6 +14,12 @@
     for it gets the DACs at its content's own rate and format, unmixed, with
     its volume applied by the DACs' attenuators.
 
+    The jack's device ports list what the DAC path plays: 16 and 32-bit
+    PCM as they are, 24-bit PCM (packed or 8.24) and float converted by the
+    HAL to 32-bit words, of which the AFE carries the top 24 bits. Every
+    16 and 24-bit sample converts exactly; float is rounded only below the
+    24-bit LSB.
+
     The board has no loudspeaker. The policy manager requires an attached
     default output device, so that is the stub device ("No Output"): with
     the jack empty, sound goes nowhere and the DAC stays powered down. The
@@ -41,7 +47,16 @@
             <profile format="AUDIO_FORMAT_PCM_16_BIT"
                      samplingRates="44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+            <profile format="AUDIO_FORMAT_PCM_24_BIT_PACKED"
+                     samplingRates="44100 48000 88200 96000 176400 192000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+            <profile format="AUDIO_FORMAT_PCM_8_24_BIT"
+                     samplingRates="44100 48000 88200 96000 176400 192000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
             <profile format="AUDIO_FORMAT_PCM_32_BIT"
+                     samplingRates="44100 48000 88200 96000 176400 192000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+            <profile format="AUDIO_FORMAT_PCM_FLOAT"
                      samplingRates="44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
         </devicePort>
@@ -49,7 +64,16 @@
             <profile format="AUDIO_FORMAT_PCM_16_BIT"
                      samplingRates="44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+            <profile format="AUDIO_FORMAT_PCM_24_BIT_PACKED"
+                     samplingRates="44100 48000 88200 96000 176400 192000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+            <profile format="AUDIO_FORMAT_PCM_8_24_BIT"
+                     samplingRates="44100 48000 88200 96000 176400 192000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
             <profile format="AUDIO_FORMAT_PCM_32_BIT"
+                     samplingRates="44100 48000 88200 96000 176400 192000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+            <profile format="AUDIO_FORMAT_PCM_FLOAT"
                      samplingRates="44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
         </devicePort>
@@ -57,7 +81,16 @@
             <profile format="AUDIO_FORMAT_PCM_16_BIT"
                      samplingRates="44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+            <profile format="AUDIO_FORMAT_PCM_24_BIT_PACKED"
+                     samplingRates="44100 48000 88200 96000 176400 192000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+            <profile format="AUDIO_FORMAT_PCM_8_24_BIT"
+                     samplingRates="44100 48000 88200 96000 176400 192000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
             <profile format="AUDIO_FORMAT_PCM_32_BIT"
+                     samplingRates="44100 48000 88200 96000 176400 192000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+            <profile format="AUDIO_FORMAT_PCM_FLOAT"
                      samplingRates="44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
         </devicePort>
