@@ -23,10 +23,12 @@ namespace aidl::android::hardware::audio::core::p30 {
 
 namespace {
 
-// Nominal latency of the deep-buffer front end. It rounds up to a
-// power-of-two buffer: 2048 frames at 44.1 and 48 kHz, 8192 frames
-// (64 KiB in 32-bit stereo) at 176.4 and 192 kHz, inside the 144 KiB the
-// front end accepts.
+// Nominal latency of the deep-buffer front end. The buffer rounds up to a
+// power of two from 44.1 kHz on (2048 frames at 44.1 and 48 kHz, 8192
+// frames, 64 KiB in 32-bit stereo, at 176.4 and 192 kHz) and to a multiple
+// of 16 frames below (320 frames at 8 kHz, in periods of 80, 10 ms). The
+// largest stays inside the 144 KiB the front end accepts; every one is a
+// multiple of 16 bytes.
 constexpr int32_t kNominalLatencyMs = 40;
 
 }  // namespace
