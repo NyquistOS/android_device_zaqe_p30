@@ -1,0 +1,5 @@
+# Clients call IMic; the server calls their IMicCallback back.
+binder_call(hal_nyquist_mic_client, hal_nyquist_mic_server)
+binder_call(hal_nyquist_mic_server, hal_nyquist_mic_client)
+
+hal_attribute_service(hal_nyquist_mic, hal_nyquist_mic_service)

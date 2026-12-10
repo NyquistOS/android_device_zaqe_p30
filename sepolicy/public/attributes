@@ -7,3 +7,12 @@ attribute hal_nyquist_dac_client;
 expandattribute hal_nyquist_dac_client true;
 attribute hal_nyquist_dac_server;
 expandattribute hal_nyquist_dac_server false;
+
+# vendor.nyquist.hardware.audio.mic (IMic): the microphones' settings the
+# audio HAL serves to the NyquistOS audio settings.
+attribute hal_nyquist_mic;
+expandattribute hal_nyquist_mic true;
+attribute hal_nyquist_mic_client;
+expandattribute hal_nyquist_mic_client true;
+attribute hal_nyquist_mic_server;
+expandattribute hal_nyquist_mic_server false;

@@ -1,2 +1,5 @@
 # DAC settings, served by the audio HAL
 vendor.nyquist.hardware.audio.dac.IDac/default    u:object_r:hal_nyquist_dac_service:s0
+
+# Microphone settings, served by the audio HAL
+vendor.nyquist.hardware.audio.mic.IMic/default    u:object_r:hal_nyquist_mic_service:s0

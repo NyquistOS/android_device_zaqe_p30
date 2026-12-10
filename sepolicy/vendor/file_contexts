@@ -12,3 +12,6 @@
 
 # Audio: DAC settings and presets of IDac
 /data/vendor/audio_dac(/.*)?                                         u:object_r:vendor_audio_dac_data_file:s0
+
+# Audio: microphone settings of IMic
+/data/vendor/audio_mic(/.*)?                                         u:object_r:vendor_audio_mic_data_file:s0

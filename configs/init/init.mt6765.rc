@@ -36,6 +36,8 @@ on post-fs-data
 
     # The audio HAL's store of the user's DAC settings and presets (IDac)
     mkdir /data/vendor/audio_dac 0770 audioserver audio
+    # and of the user's microphone settings (IMic)
+    mkdir /data/vendor/audio_mic 0770 audioserver audio
 
 on boot
     # Backlight (disp_pwm via mtk_leds)

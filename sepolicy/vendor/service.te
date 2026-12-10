@@ -1,2 +1,5 @@
 # vendor.nyquist.hardware.audio.dac.IDac/default, served by the audio HAL
 type hal_nyquist_dac_service, hal_service_type, service_manager_type;
+
+# vendor.nyquist.hardware.audio.mic.IMic/default, served by the audio HAL
+type hal_nyquist_mic_service, hal_service_type, service_manager_type;

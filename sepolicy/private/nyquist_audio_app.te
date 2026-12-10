@@ -1,6 +1,6 @@
 # The NyquistOS audio settings (packages/apps/NyquistAudio), a privileged
 # platform-signed app in a domain of its own: it alone, not every platform
-# app, is a client of IDac and sets the playback properties.
+# app, is a client of IDac and IMic and sets the playback properties.
 type nyquist_audio_app, domain, coredomain;
 app_domain(nyquist_audio_app)
 
@@ -10,6 +10,9 @@ allow nyquist_audio_app app_api_service:service_manager find;
 
 # The DACs' settings and presets, served by the audio HAL.
 hal_client_domain(nyquist_audio_app, hal_nyquist_dac)
+
+# The microphones' settings, served by the audio HAL.
+hal_client_domain(nyquist_audio_app, hal_nyquist_mic)
 
 # Implicit bit-perfect playback and its build default.
 set_prop(nyquist_audio_app, nyquist_bitperfect_prop)
