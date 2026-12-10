@@ -39,12 +39,6 @@ constexpr int kWriteRetries = 2;
 // tries at once). Every try muxes the I2S1 pins and takes the DAC.
 constexpr int64_t kReopenDelayNs = 1'000'000'000;
 
-int64_t nowNs() {
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return audio_utils_ns_from_timespec(&ts);
-}
-
 bool isJack(const AudioDevice& device) {
     // Headphones, headsets and line inputs plugged into the 3.5 mm jack.
     return device.type.connection == AudioDeviceDescription::CONNECTION_ANALOG;
@@ -91,7 +85,8 @@ StreamOutP30::StreamOutP30(StreamContext&& context, const SourceMetadata& source
                       [this](const StereoVolume& volume) {
                           mDacPath->setVolume(this, volume.left, volume.right);
                       }),
-      mHwVolumes(mConfig.has_value() ? mConfig->channels : 2, 1.0f) {
+      mHwVolumes(mConfig.has_value() ? mConfig->channels : 2, 1.0f),
+      mPacer(mSampleRate, mBufferSizeFrames) {
     if (!mConverter.has_value()) return;
     mPcmConfig.channels = 2;
     mPcmConfig.rate = mSampleRate;
@@ -137,7 +132,7 @@ bool StreamOutP30::openPcmLocked(bool preempt) {
     if (proxy.get() == nullptr) {
         LOG(ERROR) << __func__ << ": cannot open the DAC front end";
         mDacPath->release(this);
-        mReopenAfterNs = nowNs() + kReopenDelayNs;
+        mReopenAfterNs = monotonicNowNs() + kReopenDelayNs;
         return false;
     }
     // Prepared here rather than by the first write, which would only fail
@@ -149,7 +144,7 @@ bool StreamOutP30::openPcmLocked(bool preempt) {
         LOG(ERROR) << __func__ << ": cannot prepare the DAC front end at " << mSampleRate
                    << " Hz: " << pcm_get_error(proxy.get()->pcm);
         mDacPath->release(this, [&proxy] { proxy = alsa::DeviceProxy(); });
-        mReopenAfterNs = nowNs() + kReopenDelayNs;
+        mReopenAfterNs = monotonicNowNs() + kReopenDelayNs;
         return false;
     }
     mAlsaDeviceProxies.push_back(std::move(proxy));
@@ -174,7 +169,7 @@ void StreamOutP30::closePcmLocked() {
     // Starting playback takes the DAC from any other stream of the module:
     // the audio policy manager only starts a stream that is meant to be
     // heard, for instance a bit-perfect one after rerouting everything else.
-    mPacing = false;
+    mPacer.reset();
     std::lock_guard guard(mLock);
     if (mJackRouted && !hasPcmLocked() && !openPcmLocked(true /*preempt*/)) {
         LOG(ERROR) << __func__ << ": no DAC, the stream plays into nothing";
@@ -192,16 +187,16 @@ void StreamOutP30::closePcmLocked() {
         }
         // Back on the jack, or the DAC is free again: take it, without
         // taking it from a stream that holds it.
-        if (!hasPcmLocked() && mJackRouted && nowNs() >= mReopenAfterNs) {
+        if (!hasPcmLocked() && mJackRouted && monotonicNowNs() >= mReopenAfterNs) {
             openPcmLocked(false /*preempt*/);
         }
         if (hasPcmLocked() && !writeLocked(buffer, frameCount)) {
             // The front end does not take data: play into nothing rather
             // than spin on a PCM that does not run.
             closePcmLocked();
-            mReopenAfterNs = nowNs() + kReopenDelayNs;
+            mReopenAfterNs = monotonicNowNs() + kReopenDelayNs;
         } else if (hasPcmLocked()) {
-            mPacing = false;
+            mPacer.reset();
             alsa_device_proxy* proxy = mAlsaDeviceProxies.front().get();
             if (!mUnmuted && proxy->pcm != nullptr &&
                 mFramesSinceOpen >= pcm_get_buffer_size(proxy->pcm) / 2) {
@@ -217,7 +212,7 @@ void StreamOutP30::closePcmLocked() {
             return ::android::OK;
         }
     }
-    pace(frameCount);
+    mPacer.pace(frameCount);
     *actualFrameCount = frameCount;
     *latencyMs = getContext().getNominalLatencyMs();
     return ::android::OK;
@@ -279,34 +274,6 @@ void StreamOutP30::updatePositionLocked() {
                         status.state == SNDRV_PCM_STATE_DRAINING});
 }
 
-void StreamOutP30::pace(size_t frameCount) {
-    const int64_t now = nowNs();
-    if (!mPacing) {
-        mPacing = true;
-        mPacingStartNs = now;
-        mPacedFrames = 0;
-    }
-    mPacedFrames += frameCount;
-    // Keep the frame count below one second, so that the arithmetic below
-    // cannot overflow however long the stream plays.
-    if (const uint64_t seconds = mPacedFrames / mSampleRate; seconds > 0) {
-        mPacingStartNs += static_cast<int64_t>(seconds) * NANOS_PER_SECOND;
-        mPacedFrames -= seconds * mSampleRate;
-    }
-    const int64_t due = mPacingStartNs + static_cast<int64_t>(mPacedFrames * NANOS_PER_SECOND /
-                                                             static_cast<uint64_t>(mSampleRate));
-    if (due > now) {
-        const struct timespec ts = {.tv_sec = static_cast<time_t>(due / NANOS_PER_SECOND),
-                                    .tv_nsec = static_cast<long>(due % NANOS_PER_SECOND)};
-        clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &ts, nullptr);
-    } else if (now - due > static_cast<int64_t>(mBufferSizeFrames) * NANOS_PER_SECOND /
-                                   mSampleRate) {
-        // The writer stalled for longer than a buffer: start over instead of
-        // consuming the backlog at once.
-        mPacing = false;
-    }
-}
-
 ::android::status_t StreamOutP30::refinePosition(StreamDescriptor::Position* position) {
     std::lock_guard guard(mLock);
     if (hasPcmLocked()) return StreamAlsaBase::refinePosition(position);
@@ -316,7 +283,7 @@ void StreamOutP30::pace(size_t frameCount) {
 }
 
 ::android::status_t StreamOutP30::drain(StreamDescriptor::DrainMode) {
-    mPacing = false;
+    mPacer.reset();
     std::lock_guard guard(mLock);
     if (!hasPcmLocked()) return ::android::OK;
     // Let the queued frames play, minus the tail the DACs fade out while
@@ -355,7 +322,7 @@ void StreamOutP30::pace(size_t frameCount) {
 ::android::status_t StreamOutP30::pause() {
     // The front end has no pause trigger: stop it, muted first. Frames still
     // queued are dropped and counted as played; resuming starts a new run.
-    mPacing = false;
+    mPacer.reset();
     std::lock_guard guard(mLock);
     if (hasPcmLocked()) closePcmLocked();
     return ::android::OK;
@@ -363,21 +330,21 @@ void StreamOutP30::pace(size_t frameCount) {
 
 ::android::status_t StreamOutP30::flush() {
     // Only called while paused, when nothing is queued any more.
-    mPacing = false;
+    mPacer.reset();
     std::lock_guard guard(mLock);
     if (hasPcmLocked()) closePcmLocked();
     return ::android::OK;
 }
 
 ::android::status_t StreamOutP30::standby() {
-    mPacing = false;
+    mPacer.reset();
     std::lock_guard guard(mLock);
     if (hasPcmLocked()) closePcmLocked();
     return ::android::OK;
 }
 
 void StreamOutP30::shutdown() {
-    mPacing = false;
+    mPacer.reset();
     std::lock_guard guard(mLock);
     if (hasPcmLocked()) closePcmLocked();
     mDeferredVolume.stop();

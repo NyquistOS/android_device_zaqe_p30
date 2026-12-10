@@ -16,6 +16,7 @@
 #include "DacPath.h"
 #include "DeferredVolume.h"
 #include "PcmConverter.h"
+#include "RealTimePacer.h"
 #include "core-impl/Stream.h"
 #include "core-impl/StreamAlsaBase.h"
 
@@ -81,7 +82,6 @@ class StreamOutP30 final : public StreamOut, public StreamAlsaBase {
     // Tells mDeferredVolume where the PCM stands.
     void updatePositionLocked() REQUIRES(mLock);
     StereoVolume hwVolumeLocked() const REQUIRES(mLock);
-    void pace(size_t frameCount);
 
     const std::shared_ptr<DacPath> mDacPath;
     // Unset if the stream's format cannot be played; init() then fails.
@@ -109,9 +109,7 @@ class StreamOutP30 final : public StreamOut, public StreamAlsaBase {
     int64_t mReopenAfterNs GUARDED_BY(mLock) = 0;
 
     // Real-time consumption without a PCM; worker thread only.
-    bool mPacing = false;
-    int64_t mPacingStartNs = 0;
-    uint64_t mPacedFrames = 0;
+    RealTimePacer mPacer;
 };
 
 }  // namespace aidl::android::hardware::audio::core::p30
