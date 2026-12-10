@@ -1,0 +1,4 @@
+# Codec2 V4L2 service (android.hardware.media.c2-service-v4l2): the stateless
+# video decoder is driven through the media controller request API, so the
+# service opens /dev/mediaN next to /dev/videoN.
+allow mediacodec mtk_v4l2_media_device:chr_file rw_file_perms;

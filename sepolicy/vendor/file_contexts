@@ -7,3 +7,5 @@
 /vendor/bin/connsys_nvram                                             u:object_r:connsys_nvram_exec:s0
 /vendor/bin/hw/android\.hardware\.bluetooth-service\.p30             u:object_r:hal_bluetooth_default_exec:s0
 
+# Media (Codec2 V4L2 service)
+/vendor/bin/hw/android\.hardware\.media\.c2-service-v4l2          u:object_r:mediacodec_exec:s0

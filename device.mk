@@ -103,10 +103,24 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/init/init.mt6765.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.mt6765.rc \
     $(LOCAL_PATH)/configs/init/ueventd.mt6765.rc:$(TARGET_COPY_OUT_VENDOR)/etc/ueventd.rc
 
-# Media: Codec2 software components only. Hardware decode will come from
-# an open V4L2 driver + AOSP Codec2 V4L2 components, not vendor blobs.
+# Media: Codec2 V4L2 components (external/v4l2_codec2, stateless backend)
+# over the open MT6765 V4L2 decoder for AVC, HEVC and MPEG-2, ranked ahead
+# of the AOSP Codec2 software components.
+PRODUCT_SOONG_NAMESPACES += \
+    external/v4l2_codec2
+
+PRODUCT_PACKAGES += \
+    android.hardware.media.c2-service-v4l2
+
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.vendor.v4l2_codec2.decoder.supported.h264=true \
+    ro.vendor.v4l2_codec2.decoder.supported.hevc=true \
+    ro.vendor.v4l2_codec2.decoder.supported.mpeg2=true
+
 PRODUCT_COPY_FILES += \
-    frameworks/av/media/libstagefright/data/media_codecs_google_c2.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs.xml \
+    $(LOCAL_PATH)/configs/media/media_codecs.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs.xml \
+    $(LOCAL_PATH)/configs/media/media_codecs_v4l2_c2_video.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_v4l2_c2_video.xml \
+    $(LOCAL_PATH)/configs/seccomp/android.hardware.media.c2-extended-seccomp_policy:$(TARGET_COPY_OUT_VENDOR)/etc/seccomp_policy/android.hardware.media.c2-extended-seccomp_policy \
     frameworks/av/media/libstagefright/data/media_codecs_google_c2_audio.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_google_c2_audio.xml \
     frameworks/av/media/libstagefright/data/media_codecs_google_c2_video.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_google_c2_video.xml
 

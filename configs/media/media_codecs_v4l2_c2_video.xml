@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    SPDX-FileCopyrightText: The NyquistOS Project
+    SPDX-License-Identifier: Apache-2.0
+
+    Codec2 V4L2 decoders backed by the MT6765 stateless video decoder
+    (external/v4l2_codec2, stateless backend). Pictures are decoded into a
+    private pool of tiled (MM21) buffers and detiled into the client's buffer
+    with the CPU, so they are not usable for secure playback.
+
+    Limits follow the driver: 64x64 to 1920x1088, 16x16 macroblocks, at most
+    1920x1088 at 30 frames per second. Profiles and levels are reported by
+    the components from the driver's controls.
+
+    The performance points are the hardware's nominal 1080p30 class and have
+    NOT been measured on the device yet; measured-frame-rate limits are left
+    out until they are (media_codecs_performance.xml).
+
+    rank 128 places them ahead of the software codecs (rank 512).
+-->
+<MediaCodecs>
+    <Decoders>
+        <MediaCodec name="c2.v4l2.avc.decoder" type="video/avc" rank="128">
+            <Limit name="size" min="64x64" max="1920x1088" />
+            <Limit name="alignment" value="2x2" />
+            <Limit name="block-size" value="16x16" />
+            <Limit name="block-count" range="16-8160" />
+            <Limit name="blocks-per-second" range="1-244800" />
+            <Limit name="bitrate" range="1-62500000" />
+            <!-- Unmeasured: nominal hardware capability. -->
+            <Limit name="performance-point-1920x1080" value="30" />
+            <Feature name="adaptive-playback" />
+        </MediaCodec>
+        <MediaCodec name="c2.v4l2.hevc.decoder" type="video/hevc" rank="128">
+            <Limit name="size" min="64x64" max="1920x1088" />
+            <Limit name="alignment" value="2x2" />
+            <Limit name="block-size" value="16x16" />
+            <Limit name="block-count" range="16-8160" />
+            <Limit name="blocks-per-second" range="1-244800" />
+            <Limit name="bitrate" range="1-20000000" />
+            <!-- Unmeasured: nominal hardware capability. -->
+            <Limit name="performance-point-1920x1080" value="30" />
+            <Feature name="adaptive-playback" />
+        </MediaCodec>
+        <MediaCodec name="c2.v4l2.mpeg2.decoder" type="video/mpeg2" rank="128">
+            <Limit name="size" min="64x64" max="1920x1088" />
+            <Limit name="alignment" value="2x2" />
+            <Limit name="block-size" value="16x16" />
+            <Limit name="block-count" range="16-8160" />
+            <Limit name="blocks-per-second" range="1-244800" />
+            <Limit name="bitrate" range="1-80000000" />
+            <!-- Unmeasured: nominal hardware capability. -->
+            <Limit name="performance-point-1920x1080" value="30" />
+            <Feature name="adaptive-playback" />
+        </MediaCodec>
+    </Decoders>
+</MediaCodecs>

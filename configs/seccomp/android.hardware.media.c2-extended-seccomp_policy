@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: The NyquistOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+# Syscalls the Codec2 V4L2 service needs on top of the default Codec2 policy:
+# the V4L2 device poller wakes its poll() with an eventfd.
+eventfd2: 1
+fcntl: 1
