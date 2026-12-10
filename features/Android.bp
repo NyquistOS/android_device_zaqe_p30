@@ -35,3 +35,13 @@ prebuilt_etc {
         "SecureElement",
     ],
 }
+
+// The P30 has a built-in microphone and records from a headset's: declare
+// android.hardware.microphone, which apps that record require.
+prebuilt_etc {
+    name: "p30_microphone_hardware.xml",
+    src: "microphone_hardware.xml",
+    filename_from_src: true,
+    relative_install_path: "permissions",
+    vendor: true,
+}

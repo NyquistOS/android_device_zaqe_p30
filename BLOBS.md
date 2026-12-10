@@ -191,8 +191,8 @@ MT6765 offers no Bluetooth audio offload:
 - SCO audio does not travel over HCI: the controller exchanges air-format
   packets with the AP through shared memory, read by `mtk-btcvsd`. The
   CVSD/mSBC codec work is done by the AP in the audio HAL, so this is a
-  transport, not an offload. The P30 has no telephony and no microphone,
-  so HFP is not enabled and nothing drives this path.
+  transport, not an offload. The P30 has no telephony, so HFP is not
+  enabled and nothing drives this path.
 
 A2DP therefore uses the stack's software encoders
 (`ro.bluetooth.a2dp_offload.supported=false`).

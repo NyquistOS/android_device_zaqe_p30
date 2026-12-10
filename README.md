@@ -52,8 +52,12 @@ audio provider), and the AOSP effect HAL with its effect libraries.
   device: plugging headphones, a headset or a line-out cable routes audio
   there, unplugging pauses players. With the jack empty, audio is routed to
   nothing (there is no loudspeaker) and the DACs stay powered down.
-- The onboard analog microphone (MT6357 AIN0) and the headset microphone
-  are not supported yet: there is no capture path.
+- Recording uses the onboard analog microphone (MT6357 AIN0) or a
+  headset's (AIN1), in mono at 8, 16, 32 or 48 kHz, 16 or 24 bits. A
+  headset's microphone is used while one is plugged in, unless the audio
+  settings say to keep the built-in one. Unprocessed and voice recognition
+  recordings get the high-pass filter off and a fixed gain; other
+  recordings get the gain and filter set in the audio settings.
 - Configs are in `configs/audio/`.
 
 ## Building
