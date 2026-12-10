@@ -126,7 +126,7 @@ bool StreamOutP30::openPcmLocked(bool preempt) {
     // Nothing is queued in a new PCM: the latest volume applies from the
     // start.
     const StereoVolume volume = hwVolumeLocked();
-    if (!mDacPath->claim(this, preempt, volume.left, volume.right)) return false;
+    if (!mDacPath->claim(this, preempt, mSampleRate, volume.left, volume.right)) return false;
     alsa::DeviceProxy proxy = alsa::openProxyForAttachedDevice(mDacPath->getDeviceProfile(),
                                                                 &mPcmConfig, mBufferSizeFrames);
     if (proxy.get() == nullptr) {
@@ -145,7 +145,8 @@ void StreamOutP30::closePcmLocked() {
     // drain()), and with them the volume changes waiting for them: the next
     // PCM starts with the latest volume.
     mDeferredVolume.reset();
-    // Muted and powered down while the PCM still runs, then closed.
+    // Muted, and the I2S1 pins released, while the PCM still runs; then
+    // closed.
     mDacPath->release(this);
     mAlsaDeviceProxies.clear();
     mUnmuted = false;
@@ -310,7 +311,7 @@ void StreamOutP30::pace(size_t frameCount) {
                                                                   : 0) *
                                      NANOS_PER_SECOND / mSampleRate;
             const int64_t settleNs =
-                    std::chrono::nanoseconds(DacPath::kMuteSettle).count();
+                    std::chrono::nanoseconds(mDacPath->muteRampTime(this)).count();
             if (queuedNs > settleNs) {
                 const struct timespec wait = {
                         .tv_sec = static_cast<time_t>((queuedNs - settleNs) / NANOS_PER_SECOND),

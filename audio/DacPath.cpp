@@ -5,6 +5,7 @@
 
 #define LOG_TAG "AHAL_P30_DacPath"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <fstream>
@@ -28,10 +29,13 @@ constexpr char kPcmStreamName[] = "Deep_Buffer_PLayback";
 constexpr int kDefaultCard = 0;
 constexpr int kDefaultDevice = 8;
 
-// Controls of the card. The DAC controls carry the "DAC Left" / "DAC Right"
-// prefixes of the two ES9018K2M components.
+// Controls of the card. The DAC controls are the ES9018K2M component's, with
+// its "DAC" prefix, per channel ("Left", "Right"). The others (filters,
+// DPLL, master trim, THD compensation, balance) are the user's settings:
+// the HAL leaves them alone.
 constexpr char kFrontEndHdClockCtl[] = "deep_buffer_dl_hd_Switch";
 constexpr char kI2s1Ctl[] = "Audio_I2S1_Setting";
+constexpr char kVolumeRampRateCtl[] = "DAC Volume Ramp Rate";
 constexpr const char* kMuteCtls[2] = {"DAC Left Digital Playback Switch",
                                       "DAC Right Digital Playback Switch"};
 constexpr const char* kVolumeCtls[2] = {"DAC Left Digital Playback Volume",
@@ -39,8 +43,9 @@ constexpr const char* kVolumeCtls[2] = {"DAC Left Digital Playback Volume",
 
 // How long a stream waits for the owner of the DAC to yield it. The owner
 // checks for the request before every write, that is at least once per HAL
-// buffer (about 43 ms).
-constexpr auto kYieldTimeout = std::chrono::milliseconds(500);
+// buffer (about 43 ms), and then waits for its soft mute (at most
+// DacPath::kMaxMuteRamp).
+constexpr auto kYieldTimeout = std::chrono::milliseconds(1000);
 
 int findCard() {
     std::ifstream cards("/proc/asound/cards");
@@ -122,18 +127,19 @@ void DacPath::resolveLocked() {
     mMixer = mixer_open(mCard);
     if (mMixer == nullptr) {
         LOG(ERROR) << __func__ << ": cannot open the mixer of card " << mCard
-                   << ", the DAC will stay powered down";
+                   << ", the DAC stays muted";
         return;
     }
     mControls.frontEndHdClock = getCtl(mMixer, kFrontEndHdClockCtl);
     mControls.i2s1 = getCtl(mMixer, kI2s1Ctl);
+    mControls.volumeRampRate = getCtl(mMixer, kVolumeRampRateCtl);
     for (int i = 0; i < 2; ++i) {
         mControls.mute[i] = getCtl(mMixer, kMuteCtls[i]);
         mControls.volume[i] = getCtl(mMixer, kVolumeCtls[i]);
     }
     // Known state, also after a restart of the HAL: the front end on the
     // APLL ("HD") clock at every rate (the driver only forces it above
-    // 48 kHz), DACs muted at 0 dB, the path powered down. The controls'
+    // 48 kHz), DACs muted at 0 dB, the I2S1 pins released. The controls'
     // state is unknown: write all of them.
     setEnum(mControls.frontEndHdClock, "On");
     mDacMuted = {false, false};
@@ -149,7 +155,7 @@ alsa::DeviceProfile DacPath::getDeviceProfile() {
     return {.card = mCard, .device = mDevice, .direction = PCM_OUT, .isExternal = false};
 }
 
-bool DacPath::claim(Owner owner, bool preempt, float left, float right) {
+bool DacPath::claim(Owner owner, bool preempt, uint32_t sampleRate, float left, float right) {
     std::unique_lock claimLock(mClaimLock, std::defer_lock);
     if (preempt) {
         claimLock.lock();
@@ -174,6 +180,7 @@ bool DacPath::claim(Owner owner, bool preempt, float left, float right) {
     }
     mOwner = owner;
     mYieldRequested = false;
+    mSampleRate = sampleRate;
     setMutedLocked(true);
     setVolumeLocked(left, right);
     setI2s1Locked(true);
@@ -194,13 +201,18 @@ void DacPath::release(Owner owner) {
     {
         std::lock_guard guard(mLock);
         if (mOwner != owner) return;
-        const bool audible = isAudibleLocked();
+        const std::chrono::microseconds ramp = muteRampTimeLocked();
         setMutedLocked(true);
-        if (audible) std::this_thread::sleep_for(kMuteSettle);
+        std::this_thread::sleep_for(ramp);
         setI2s1Locked(false);
         mOwner = nullptr;
     }
     mOwnerReleased.notify_all();
+}
+
+std::chrono::microseconds DacPath::muteRampTime(Owner owner) {
+    std::lock_guard guard(mLock);
+    return mOwner == owner ? muteRampTimeLocked() : std::chrono::microseconds(0);
 }
 
 void DacPath::setVolume(Owner owner, float left, float right) {
@@ -241,13 +253,31 @@ void DacPath::applyLocked() {
     }
 }
 
-bool DacPath::isAudibleLocked() const {
-    return !mDacMuted[0] || !mDacMuted[1];
+std::chrono::microseconds DacPath::muteRampTimeLocked() {
+    // The soft mute ramps from the attenuation of each DAC (the user's
+    // balance only lowers it) to -inf.
+    int steps = 0;
+    for (size_t i = 0; i < mDacMuted.size(); ++i) {
+        if (mDacMuted[i]) continue;
+        steps = std::max(steps, mDacStep[i] < 0 ? kDacVolumeMaxStep : mDacStep[i]);
+    }
+    if (steps == 0) return std::chrono::microseconds(0);
+    // The user may change the rate at any time: read it every time.
+    int rampRate = mControls.volumeRampRate != nullptr
+                           ? mixer_ctl_get_value(mControls.volumeRampRate, 0)
+                           : -1;
+    if (rampRate < 0 || rampRate > kDacVolumeRampRateMax) {
+        LOG(ERROR) << __func__ << ": cannot read \"" << kVolumeRampRateCtl
+                   << "\", assuming the default";
+        rampRate = kDacVolumeRampRateDefault;
+    }
+    return std::min<std::chrono::microseconds>(dacRampTime(steps, rampRate, mSampleRate),
+                                               kMaxMuteRamp);
 }
 
 void DacPath::setI2s1Locked(bool on) {
-    // The kernel sequences the I2S1 pins, the DAC power and the anti-pop
-    // switch behind this control.
+    // Only the pin mux: DAPM powers the DACs and the output switch, from the
+    // stream on the link and the jack.
     setEnum(mControls.i2s1, on ? "On" : "Off");
 }
 

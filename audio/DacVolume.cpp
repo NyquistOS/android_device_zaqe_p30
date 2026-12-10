@@ -23,6 +23,18 @@ int dacVolumeStep(float volume) {
     return std::clamp(kDacVolumeMaxStep - stepsBelowMax, 0, kDacVolumeMaxStep);
 }
 
+std::chrono::microseconds dacRampTime(int steps, int rampRate, uint32_t sampleRate) {
+    // 0.0078125 * fs * 2^(rate - 2) dB/s is fs * 2^rate / 256 steps of 0.5 dB
+    // a second.
+    const auto clampedSteps = static_cast<uint64_t>(std::clamp(steps, 0, kDacVolumeMaxStep));
+    const int clampedRate = std::clamp(rampRate, 0, kDacVolumeRampRateMax);
+    const uint64_t stepsPerSecondTimes256 =
+            static_cast<uint64_t>(std::max(sampleRate, 1u)) << clampedRate;
+    const uint64_t numerator = clampedSteps * 256 * 1'000'000;
+    return std::chrono::microseconds(
+            (numerator + stepsPerSecondTimes256 - 1) / stepsPerSecondTimes256);
+}
+
 DacChannelSetting dacChannelSetting(float volume) {
     return {.muted = !(volume > 0.0f), .step = dacVolumeStep(volume)};
 }

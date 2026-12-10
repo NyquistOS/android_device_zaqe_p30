@@ -93,8 +93,8 @@ float volIndexToDb(const std::vector<CurvePoint>& points, int indexInUi, int vol
     }
     const float before = points[position - 1].attenuationInMb / 100.0f;
     const float after = points[position].attenuationInMb / 100.0f;
-    const float slope =
-            (after - before) / static_cast<float>(points[position].index - points[position - 1].index);
+    const auto gap = static_cast<float>(points[position].index - points[position - 1].index);
+    const float slope = (after - before) / gap;
     const auto offset = static_cast<float>(volIdx - points[position - 1].index);
     return fused ? std::fma(offset, slope, before) : before + offset * slope;
 }
@@ -191,7 +191,9 @@ TEST(DacVolumeTest, EveryStepRoundTrips) {
 }
 
 TEST(DacVolumeTest, RoundsToTheNearestStep) {
-    const auto volumeForDb = [](double db) { return static_cast<float>(std::pow(10.0, db / 20.0)); };
+    const auto volumeForDb = [](double db) {
+        return static_cast<float>(std::pow(10.0, db / 20.0));
+    };
     EXPECT_EQ(dacVolumeStep(volumeForDb(-0.2)), kDacVolumeMaxStep);
     EXPECT_EQ(dacVolumeStep(volumeForDb(-0.3)), kDacVolumeMaxStep - 1);
     EXPECT_EQ(dacVolumeStep(volumeForDb(-10.7)), kDacVolumeMaxStep - 21);
@@ -220,6 +222,26 @@ TEST(DacVolumeTest, SilenceMutes) {
     EXPECT_TRUE(dacChannelSetting(-0.0f).muted);
     EXPECT_FALSE(dacChannelSetting(1.0f).muted);
     EXPECT_EQ(dacChannelSetting(1.0f).step, kDacVolumeMaxStep);
+}
+
+TEST(DacVolumeTest, RampTime) {
+    using std::chrono::microseconds;
+    // A full ramp (0 dB to -inf) at the default rate: 3000 dB/s at 48 kHz.
+    EXPECT_EQ(dacRampTime(kDacVolumeMaxStep, kDacVolumeRampRateDefault, 48000),
+              microseconds(42500));
+    EXPECT_EQ(dacRampTime(kDacVolumeMaxStep, kDacVolumeRampRateDefault, 8000),
+              microseconds(255000));
+    // The fastest and the slowest ramps.
+    EXPECT_EQ(dacRampTime(kDacVolumeMaxStep, kDacVolumeRampRateMax, 192000),
+              microseconds(2657));  // 2656.25, rounded up
+    EXPECT_EQ(dacRampTime(kDacVolumeMaxStep, 0, 8000), microseconds(8160000));
+    // Proportional to the distance.
+    EXPECT_EQ(dacRampTime(1, kDacVolumeRampRateDefault, 48000), microseconds(167));  // 166.7
+    EXPECT_EQ(dacRampTime(0, kDacVolumeRampRateDefault, 48000), microseconds(0));
+    // Clamped.
+    EXPECT_EQ(dacRampTime(1000, 9, 48000), dacRampTime(kDacVolumeMaxStep, 7, 48000));
+    EXPECT_EQ(dacRampTime(-1, -1, 48000), microseconds(0));
+    EXPECT_EQ(dacRampTime(1, -1, 0), dacRampTime(1, 0, 1));
 }
 
 }  // namespace

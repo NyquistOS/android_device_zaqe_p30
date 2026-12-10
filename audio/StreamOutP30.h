@@ -34,7 +34,7 @@ namespace aidl::android::hardware::audio::core::p30 {
 //
 // The front end has no pause trigger: pausing and draining release the DAC
 // (muted, then stopped), resuming claims it again. See DacPath for the
-// power sequence that keeps every start and stop silent.
+// sequence that keeps every start and stop silent.
 //
 // The hardware volume (bit-perfect playback) goes to the DACs' attenuators
 // when the first frame written after it reaches them, not before: the

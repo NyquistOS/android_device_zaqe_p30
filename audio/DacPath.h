@@ -8,6 +8,7 @@
 #include <array>
 #include <chrono>
 #include <condition_variable>
+#include <cstdint>
 #include <mutex>
 
 #include <android-base/thread_annotations.h>
@@ -21,18 +22,23 @@ struct mixer_ctl;
 namespace aidl::android::hardware::audio::core::p30 {
 
 // The ES9018K2M headphone path: the deep-buffer front end that feeds I2S1,
-// the two DACs (one per channel) and the WSP6580Q anti-pop switch.
+// and the two DACs (one per channel), a codec on its DAI link.
+//
+// The kernel powers the DACs and the WSP6580Q output switch behind them
+// through DAPM, while a stream runs on the link and the jack holds
+// something, and powers them down the card's power-down delay after the
+// stream stops; ASoC also mutes the DACs while no stream is prepared. What
+// is left to the HAL is the I2S1 pin mux, the DACs' attenuators and keeping
+// the DACs muted until the I2S clocks run and before they stop.
 //
 // Every output stream of the primary module plays through the same front
 // end, so the DAC has at most one owner. A stream claims it before opening
-// the PCM and releases it before closing the PCM; ownership drives the
-// power sequence, which keeps the DAC output muted whenever the I2S clocks
-// start or stop:
+// the PCM and releases it before closing the PCM:
 //
-//   claim:   DACs muted -> I2S1 pins, DAC power, anti-pop switch closed
-//   (the owner opens the PCM and starts writing)
+//   claim:   DACs muted -> I2S1 pins muxed
+//   (the owner opens the PCM and starts writing; DAPM powers the path)
 //   unmute:  once the PCM runs, the DACs ramp up from mute
-//   release: DACs muted -> anti-pop switch open, DAC power off, I2S1 pins
+//   release: DACs muted, ramped down -> I2S1 pins released
 //   (the owner closes the PCM)
 //
 // The DACs' attenuators carry the hardware volume of bit-perfect playback.
@@ -42,12 +48,15 @@ class DacPath {
     // Opaque identity of a stream; only compared, never dereferenced.
     using Owner = const void*;
 
-    // Time the soft mute of the DACs gets to pull the output down before the
-    // anti-pop switch opens and the I2S clocks stop.
-    static constexpr std::chrono::milliseconds kMuteSettle{20};
+    // The longest release() waits for the DACs' soft mute to pull the output
+    // down before the I2S clocks stop. The mute ramps at the rate the user
+    // sets ("DAC Volume Ramp Rate"): a full ramp takes 42.5 ms at 48 kHz at
+    // the default rate, 255 ms at 8 kHz, and up to 8.2 s at the slowest
+    // rate. Past this bound, the DACs' handling of the lost lock takes over.
+    static constexpr std::chrono::milliseconds kMaxMuteRamp{300};
 
     // Finds the card and the front end, and puts the path in its idle
-    // state: powered down, DACs muted at 0 dB.
+    // state: I2S1 pins released, DACs muted at 0 dB.
     DacPath();
     ~DacPath();
     DacPath(const DacPath&) = delete;
@@ -57,20 +66,26 @@ class DacPath {
     // reordered dai_link list does not silently break it.
     alsa::DeviceProfile getDeviceProfile();
 
-    // Makes 'owner' the owner of the DAC and powers the path up, muted, with
-    // the attenuators at the given per-channel volumes. If another stream
+    // Makes 'owner' the owner of the DAC and muxes the I2S1 pins, the DACs
+    // muted, with the attenuators at the given per-channel volumes. If another stream
     // owns the DAC and 'preempt' is set, asks it to yield and waits for it
     // to do so; otherwise fails right away. Returns whether 'owner' owns the
     // DAC on return.
-    bool claim(Owner owner, bool preempt, float left, float right);
+    // 'sampleRate' is the rate of the PCM the owner opens.
+    bool claim(Owner owner, bool preempt, uint32_t sampleRate, float left, float right);
     // Whether another stream has asked the owner to yield. The owner checks
     // this before every write and releases the DAC when it is set.
     bool shouldYield(Owner owner);
     // Unmutes the DACs; called by the owner once its PCM runs.
     void unmute(Owner owner);
-    // Mutes the DACs and powers the path down. Called by the owner while its
-    // PCM still runs, right before closing it. No-op for non-owners.
+    // Mutes the DACs, waits for their soft mute (muteRampTime()), and
+    // releases the I2S1 pins. Called by the owner while its PCM still runs,
+    // right before closing it. No-op for non-owners.
     void release(Owner owner);
+    // How long release() would wait for the soft mute now: the ramp from
+    // the louder audible DAC's attenuation, at most kMaxMuteRamp. Zero for
+    // non-owners and while muted.
+    std::chrono::microseconds muteRampTime(Owner owner);
     // Sets the DAC attenuators if 'owner' owns the DAC (hardware volume of
     // bit-perfect playback): to the nearest 0.5 dB step, down to the
     // attenuators' floor (-127.5 dB). A volume of 0.0 mutes its DAC.
@@ -80,6 +95,7 @@ class DacPath {
     struct Controls {
         struct mixer_ctl* frontEndHdClock = nullptr;
         struct mixer_ctl* i2s1 = nullptr;
+        struct mixer_ctl* volumeRampRate = nullptr;
         struct mixer_ctl* mute[2] = {};
         struct mixer_ctl* volume[2] = {};
     };
@@ -90,7 +106,7 @@ class DacPath {
     // Brings the DACs' mutes and attenuators to what mMuted and mChannels
     // ask for.
     void applyLocked() REQUIRES(mLock);
-    bool isAudibleLocked() const REQUIRES(mLock);
+    std::chrono::microseconds muteRampTimeLocked() REQUIRES(mLock);
     void setI2s1Locked(bool on) REQUIRES(mLock);
 
     // Serialises claimers, so that a stream waiting for the owner to yield
@@ -105,6 +121,8 @@ class DacPath {
     Controls mControls GUARDED_BY(mLock);
     Owner mOwner GUARDED_BY(mLock) = nullptr;
     bool mYieldRequested GUARDED_BY(mLock) = false;
+    // The rate of the owner's PCM, which the DACs' ramps follow.
+    uint32_t mSampleRate GUARDED_BY(mLock) = 48000;
     // Whether the path is muted: from claim() to unmute(), and in release().
     bool mMuted GUARDED_BY(mLock) = true;
     // What each DAC (left, right) is asked to do by the volume.
