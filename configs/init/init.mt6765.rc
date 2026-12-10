@@ -7,6 +7,16 @@ on early-init
     # Keep the kernel log around for post-mortem over adb (no UART).
     write /proc/sys/kernel/printk "4 4 1 4"
 
+    # Second-stage kernel modules. First-stage init only loads the
+    # vendor_ramdisk list; the GKI (system_dlkm) and vendor (vendor_dlkm)
+    # lists, which include the GPU and audio drivers, are loaded here,
+    # before any HAL starts. Of the CONNSYS modules only bt_drv_connac1x
+    # (and through it wmt_drv) is in these lists; loading them registers
+    # the drivers, while the CONNSYS hardware is only brought up later by
+    # wmtd. connectivity/wmt/wmtd.rc loads the rest once the WMT core is up.
+    exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe --all=/system/lib/modules/modules.load
+    exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -d /system/lib/modules --all=/vendor/lib/modules/modules.load
+
 on init
     # Graphics: PowerVR kernel driver nodes are created by ueventd; the
     # firmware lives in /vendor/firmware and is loaded by pvrsrvkm.

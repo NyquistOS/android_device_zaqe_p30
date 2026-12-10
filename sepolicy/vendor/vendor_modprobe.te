@@ -1,0 +1,4 @@
+# Second-stage module loading (init.mt6765.rc) also loads the GKI modules
+# in system_dlkm, and vendor modules depend on them (cfg80211 on rfkill).
+r_dir_file(vendor_modprobe, system_dlkm_file)
+allow vendor_modprobe system_dlkm_file:system module_load;
