@@ -73,11 +73,16 @@ BOARD_MKBOOTIMG_ARGS += --dtb_offset $(BOARD_DTB_OFFSET)
 BOARD_INIT_BOOT_HEADER_VERSION := $(BOARD_BOOT_HEADER_VERSION)
 BOARD_MKBOOTIMG_INIT_ARGS += --header_version $(BOARD_INIT_BOOT_HEADER_VERSION)
 
+# The stock LK needs bootopt= at the very start of the vendor_boot command
+# line: it reads the 64-bit flag at offset 0x12.
 BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2
+# androidboot.* options go on the command line, not in BOARD_BOOTCONFIG: the
+# stock LK never loads the vendor_boot bootconfig section. It moves every
+# androidboot.* option of the command line (DT bootargs, vendor_boot
+# command line, its own additions) into the bootconfig it builds itself.
 # Bring-up: no UART on this device, so keep SELinux permissive until the
 # policy is complete and logs are reachable over adb.
-BOARD_BOOTCONFIG += androidboot.selinux=permissive
-BOARD_BOOTCONFIG += androidboot.usbcontroller=musb-hdrc
+BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
 
 BOARD_RAMDISK_USE_LZ4 := true
 BOARD_USES_GENERIC_KERNEL_IMAGE := true

@@ -4,6 +4,15 @@
 import /vendor/etc/init/hw/init.mt6765.usb.rc
 
 on early-init
+    # USB device controller. Its name depends on the kernel: "musb-hdrc" on
+    # the MediaTek 6.6 kernel, "musb-hdrc.<n>.auto" on the Android Common
+    # Kernel, whose musb glue numbers the device automatically. init sets
+    # sys.usb.controller from /sys/class/udc before the first trigger; hand
+    # it to init.mt6765.usb.rc, which sets sys.usb.controller from
+    # vendor.usb.controller on boot and in charger mode (vendor.prop holds
+    # the 6.6 name, kept if no UDC has registered yet).
+    setprop vendor.usb.controller ${sys.usb.controller}
+
     # Keep the kernel log around for post-mortem over adb (no UART).
     write /proc/sys/kernel/printk "4 4 1 4"
 
