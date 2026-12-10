@@ -41,9 +41,11 @@ PRODUCT_USE_DYNAMIC_PARTITION_SIZE := true
 PRODUCT_PACKAGES += \
     com.nyquistos.hardware.audio
 
-# The framework's side of the DAC settings the core HAL serves (IDac,
+# Audio settings: the NyquistOS audio app (packages/apps/NyquistAudio) and
+# the framework's side of the DAC settings the core HAL serves (IDac,
 # audio/aidl).
 PRODUCT_PACKAGES += \
+    NyquistAudio \
     framework_compatibility_matrix.nyquist.audio.dac.xml
 
 $(call inherit-product, hardware/interfaces/audio/aidl/default/audio_effects.mk)
