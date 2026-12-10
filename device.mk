@@ -235,6 +235,11 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.usb.host.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.host.xml
 endif
 
+# Verified boot: LK verifies the AVB chain (BoardConfig.mk) and first-stage
+# init sets up dm-verity on the logical partitions from it.
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.software.verified_boot.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.verified_boot.xml
+
 # Wi-Fi: AOSP HAL + supplicant with the LineageOS hardware/mediatek legacy
 # HAL and driver command libraries.
 PRODUCT_SOONG_NAMESPACES += \
