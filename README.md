@@ -60,6 +60,25 @@ audio provider), and the AOSP effect HAL with its effect libraries.
   recordings get the gain and filter set in the audio settings.
 - Configs are in `configs/audio/`.
 
+## Features
+
+The image declares the AOSP handheld core set (`device.mk`, Features) and,
+with their subsystem, the hardware the P30 has: a five-finger touchscreen
+(CST328), audio output and a microphone, Wi-Fi with Wi-Fi Direct and
+Passpoint, Bluetooth and Bluetooth LE, the accelerometer, USB accessory
+mode and, on the MediaTek kernel, USB host mode, OpenGL ES 3.2 with the
+AEP and Vulkan 1.3. Software features that need the hardware or kernel
+are declared too: MIDI, IPsec tunnels and their migration, and KeyMint
+attest keys.
+
+The P30 has no camera, location source (GNSS or network), compass, NFC,
+secure element or telephony; `features/` declares unavailable those of
+them that the core set or the platform would otherwise declare. It does not declare
+`android.hardware.audio.low_latency` or `audio.pro`: the DACs are fed
+by a 40 ms deep-buffer front end, with no fast mixer path, which is above
+the CDD's 45 ms round trip for low latency. Nor does it declare
+`android.software.verified_boot`, as vbmeta has verification disabled.
+
 ## Building
 
 ```
