@@ -1,0 +1,5 @@
+# No camera service on the P30, so no virtual camera HAL either.
+name: "RELEASE_PACKAGE_VIRTUAL_CAMERA"
+value: {
+  string_value: ""
+}

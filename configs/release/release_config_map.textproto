@@ -3,8 +3,10 @@
 #
 # P30 build flag values, added to the release configs of the same name.
 # Included through PRODUCT_RELEASE_CONFIG_MAPS (device.mk), so they apply
-# to lineage_p30 only. Contribute to each release vendor/lineage/vars/
-# aosp_target_release names.
+# to lineage_p30 only. Every release this tree declares gets them, so the
+# build can switch releases without the virtual camera coming back; add
+# new releases here when the tree gains them. (aosp_current is an alias of
+# cp2a and inherits its values.)
 
 default_containers: "product"
 default_containers: "system"
