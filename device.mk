@@ -110,11 +110,16 @@ PRODUCT_PACKAGES += \
     com.android.hardware.gatekeeper.nonsecure \
     com.android.hardware.keymint.rust_nonsecure
 
-# Graphics: PowerVR GE8320 blobs (vendor/zaqe/p30).
+# Graphics: PowerVR GE8320 blobs (vendor/zaqe/p30). The Vulkan driver
+# reports Vulkan 1.3 (1.3.277); the features are those the MT6765 BSP
+# declares for it: OpenGL ES 3.2 with the AEP, Vulkan level 0 and compute
+# level 0, and the dEQP levels it passes.
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.opengles.aep.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.opengles.aep.xml \
+    frameworks/native/data/etc/android.hardware.vulkan.compute-0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.vulkan.compute.xml \
     frameworks/native/data/etc/android.hardware.vulkan.level-0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.vulkan.level.xml \
-    frameworks/native/data/etc/android.hardware.vulkan.version-1_1.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.vulkan.version.xml \
+    frameworks/native/data/etc/android.hardware.vulkan.version-1_3.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.vulkan.version.xml \
+    frameworks/native/data/etc/android.software.opengles.deqp.level-2022-03-01.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.opengles.deqp.level.xml \
     frameworks/native/data/etc/android.software.vulkan.deqp.level-2023-03-01.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.vulkan.deqp.level.xml
 
 # EABI helpers the 32-bit PowerVR blobs import from libc, which current
