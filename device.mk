@@ -143,6 +143,11 @@ PRODUCT_PACKAGES += \
     android.hardware.memtrack-service.mediatek \
     android.hardware.thermal-service.mediatek
 
+# NFC: there is none, nor a secure element (features/). The NFC module
+# stays for its boot classpath library; its service does not start.
+PRODUCT_PACKAGES += \
+    p30_excluded_nfc_hardware.xml
+
 # Overlays
 PRODUCT_ENFORCE_RRO_TARGETS := *
 PRODUCT_PACKAGES += \

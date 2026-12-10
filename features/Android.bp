@@ -19,3 +19,19 @@ prebuilt_etc {
         "cameraserver",
     ],
 }
+
+// The P30 has no NFC controller and no secure element (no eSE, no SIM, no
+// SD secure element): declare NFC and OMAPI unavailable, and keep the
+// OMAPI service off the image. The NFC module (com.android.nfcservices)
+// stays, as its framework-nfc is on the boot classpath; its service does
+// not start without android.hardware.nfc.any.
+prebuilt_etc {
+    name: "p30_excluded_nfc_hardware.xml",
+    src: "excluded_nfc_hardware.xml",
+    filename_from_src: true,
+    relative_install_path: "permissions",
+    vendor: true,
+    overrides: [
+        "SecureElement",
+    ],
+}

@@ -5,12 +5,21 @@
 -->
 <resources>
     <!-- Default Quick Settings tiles: the stock set without the flashlight
-         (there is no camera flash). -->
+         (there is no camera flash) and the wallet (no NFC for contactless
+         payments). -->
     <string name="quick_settings_tiles_default" translatable="false">
-        internet,bt,dnd,cast,airplane,rotation,wallet,alarm,controls,screenrecord,battery
+        internet,bt,dnd,cast,airplane,rotation,alarm,controls,screenrecord,battery
     </string>
 
     <string name="quick_settings_tiles_default_split" translatable="false">
-        wifi,bt,cell,cast,dnd,wallet,airplane,rotation,battery,alarm,controls,screenrecord
+        wifi,bt,cell,cast,dnd,airplane,rotation,battery,alarm,controls,screenrecord
     </string>
+
+    <string-array name="quick_settings_large_tiles_default_split" translatable="false">
+        <item>wifi</item>
+        <item>bt</item>
+        <item>cell</item>
+        <item>cast</item>
+        <item>dnd</item>
+    </string-array>
 </resources>
