@@ -18,10 +18,8 @@
     PCM as they are, 24-bit PCM (packed or 8.24) and float converted by the
     HAL to 32-bit words, of which the AFE carries the top 24 bits. Every
     16 and 24-bit sample converts exactly; float is rounded only below the
-    24-bit LSB. The rates are every rate the front end's PCM accepts (the
-    rates of the codec DAI it is linked to, which the AFE, the I2S rate
-    codes and the APLL dividers all support): 12 and 24 kHz have no rate
-    bit in ALSA, and the link only takes rates that have one.
+    24-bit LSB. The rates are every rate the front end clocks on I2S1, from
+    8 to 192 kHz.
 
     The board has no loudspeaker. The policy manager requires an attached
     default output device, so that is the stub device ("No Output"): with
@@ -48,53 +46,53 @@
         <devicePort tagName="No Output" type="AUDIO_DEVICE_OUT_STUB" role="sink"/>
         <devicePort tagName="Wired Headset" type="AUDIO_DEVICE_OUT_WIRED_HEADSET" role="sink">
             <profile format="AUDIO_FORMAT_PCM_16_BIT"
-                     samplingRates="8000 11025 16000 22050 32000 44100 48000 88200 96000 176400 192000"
+                     samplingRates="8000 11025 12000 16000 22050 24000 32000 44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
             <profile format="AUDIO_FORMAT_PCM_24_BIT_PACKED"
-                     samplingRates="8000 11025 16000 22050 32000 44100 48000 88200 96000 176400 192000"
+                     samplingRates="8000 11025 12000 16000 22050 24000 32000 44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
             <profile format="AUDIO_FORMAT_PCM_8_24_BIT"
-                     samplingRates="8000 11025 16000 22050 32000 44100 48000 88200 96000 176400 192000"
+                     samplingRates="8000 11025 12000 16000 22050 24000 32000 44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
             <profile format="AUDIO_FORMAT_PCM_32_BIT"
-                     samplingRates="8000 11025 16000 22050 32000 44100 48000 88200 96000 176400 192000"
+                     samplingRates="8000 11025 12000 16000 22050 24000 32000 44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
             <profile format="AUDIO_FORMAT_PCM_FLOAT"
-                     samplingRates="8000 11025 16000 22050 32000 44100 48000 88200 96000 176400 192000"
+                     samplingRates="8000 11025 12000 16000 22050 24000 32000 44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
         </devicePort>
         <devicePort tagName="Wired Headphones" type="AUDIO_DEVICE_OUT_WIRED_HEADPHONE" role="sink">
             <profile format="AUDIO_FORMAT_PCM_16_BIT"
-                     samplingRates="8000 11025 16000 22050 32000 44100 48000 88200 96000 176400 192000"
+                     samplingRates="8000 11025 12000 16000 22050 24000 32000 44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
             <profile format="AUDIO_FORMAT_PCM_24_BIT_PACKED"
-                     samplingRates="8000 11025 16000 22050 32000 44100 48000 88200 96000 176400 192000"
+                     samplingRates="8000 11025 12000 16000 22050 24000 32000 44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
             <profile format="AUDIO_FORMAT_PCM_8_24_BIT"
-                     samplingRates="8000 11025 16000 22050 32000 44100 48000 88200 96000 176400 192000"
+                     samplingRates="8000 11025 12000 16000 22050 24000 32000 44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
             <profile format="AUDIO_FORMAT_PCM_32_BIT"
-                     samplingRates="8000 11025 16000 22050 32000 44100 48000 88200 96000 176400 192000"
+                     samplingRates="8000 11025 12000 16000 22050 24000 32000 44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
             <profile format="AUDIO_FORMAT_PCM_FLOAT"
-                     samplingRates="8000 11025 16000 22050 32000 44100 48000 88200 96000 176400 192000"
+                     samplingRates="8000 11025 12000 16000 22050 24000 32000 44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
         </devicePort>
         <devicePort tagName="Line Out" type="AUDIO_DEVICE_OUT_LINE" role="sink">
             <profile format="AUDIO_FORMAT_PCM_16_BIT"
-                     samplingRates="8000 11025 16000 22050 32000 44100 48000 88200 96000 176400 192000"
+                     samplingRates="8000 11025 12000 16000 22050 24000 32000 44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
             <profile format="AUDIO_FORMAT_PCM_24_BIT_PACKED"
-                     samplingRates="8000 11025 16000 22050 32000 44100 48000 88200 96000 176400 192000"
+                     samplingRates="8000 11025 12000 16000 22050 24000 32000 44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
             <profile format="AUDIO_FORMAT_PCM_8_24_BIT"
-                     samplingRates="8000 11025 16000 22050 32000 44100 48000 88200 96000 176400 192000"
+                     samplingRates="8000 11025 12000 16000 22050 24000 32000 44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
             <profile format="AUDIO_FORMAT_PCM_32_BIT"
-                     samplingRates="8000 11025 16000 22050 32000 44100 48000 88200 96000 176400 192000"
+                     samplingRates="8000 11025 12000 16000 22050 24000 32000 44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
             <profile format="AUDIO_FORMAT_PCM_FLOAT"
-                     samplingRates="8000 11025 16000 22050 32000 44100 48000 88200 96000 176400 192000"
+                     samplingRates="8000 11025 12000 16000 22050 24000 32000 44100 48000 88200 96000 176400 192000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
         </devicePort>
     </devicePorts>
