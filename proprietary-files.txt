@@ -19,6 +19,7 @@ vendor/lib64/hw/mapper.powervr.so
 vendor/lib64/hw/vulkan.mt6765.so;DISABLE_CHECKELF
 vendor/lib64/libglslcompiler.so;DISABLE_CHECKELF
 vendor/lib64/libIMGegl.so;DISABLE_CHECKELF
+vendor/lib64/libmpvr.so
 vendor/lib64/libPVRMtkutils.so
 vendor/lib64/libsrv_um.so;DISABLE_CHECKELF
 vendor/lib64/libufwriter.so;DISABLE_CHECKELF
@@ -30,6 +31,7 @@ vendor/lib/hw/mapper.powervr.so
 vendor/lib/hw/vulkan.mt6765.so;DISABLE_CHECKELF
 vendor/lib/libglslcompiler.so;DISABLE_CHECKELF
 vendor/lib/libIMGegl.so;DISABLE_CHECKELF
+vendor/lib/libmpvr.so
 vendor/lib/libPVRMtkutils.so
 vendor/lib/libsrv_um.so;DISABLE_CHECKELF
 vendor/lib/libufwriter.so;DISABLE_CHECKELF
