@@ -7,8 +7,13 @@
 # blobs were built against.
 PRODUCT_SHIPPING_API_LEVEL := 34
 
+# hardware/mediatek imports hardware/google/interfaces and pixelstats, whose
+# shared libraries (pixel-power-ext-V1-ndk, pixelatoms-cpp) its thermal HAL
+# links; only exported namespaces have their modules installed.
 PRODUCT_SOONG_NAMESPACES += \
     $(LOCAL_PATH) \
+    hardware/google/interfaces \
+    hardware/google/pixel/pixelstats \
     hardware/mediatek
 
 # A/B
