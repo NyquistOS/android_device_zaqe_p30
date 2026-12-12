@@ -34,7 +34,10 @@ vendor/lib/libPVRMtkutils.so
 vendor/lib/libsrv_um.so;DISABLE_CHECKELF
 vendor/lib/libufwriter.so;DISABLE_CHECKELF
 vendor/lib/libusc.so;DISABLE_CHECKELF
-vendor/firmware/rgx.fw
+# PowerVR GE8320 firmware and transfer queue shaders, for BVNC 22.87.104.18.
+# The kernel driver looks for them under their BVNC names.
+vendor/firmware/rgx.fw:vendor/firmware/rgx.fw.22.87.104.18
+vendor/firmware/rgx.sh:vendor/firmware/rgx.sh.22.87.104.18
 
 # Graphics - MediaTek GPU extension libraries (GED)
 vendor/lib64/libged.so
