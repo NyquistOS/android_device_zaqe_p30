@@ -80,6 +80,12 @@ BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2
 # stock LK never loads the vendor_boot bootconfig section. It moves every
 # androidboot.* option of the command line (DT bootargs, vendor_boot
 # command line, its own additions) into the bootconfig it builds itself.
+# The one exception is androidboot.hardware: the stock LK sets it itself, in
+# the devicetree (/firmware/android/hardware = "mt6765"), so on the command
+# line it would be set twice. U-Boot does not set it but loads the
+# vendor_boot bootconfig section, so put it there. Init needs it to find
+# fstab.mt6765 for first stage mount and to import init.mt6765.rc.
+BOARD_BOOTCONFIG := androidboot.hardware=$(TARGET_BOARD_PLATFORM)
 # Recovery and charger mode set up the USB gadget once, early, and only if
 # a UDC has registered by then. The musb UDC registers only once its modules
 # (and on the Android Common Kernel its PHY, regulator and pinctrl modules)
