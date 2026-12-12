@@ -274,6 +274,9 @@ BOARD_AVB_VENDOR_DLKM_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
 
 # VINTF
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/configs/vintf/manifest.xml
+ifneq ($(TARGET_KERNEL_VARIANT),ack)
+DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/configs/vintf/manifest_hwcomposer_mtk.xml
+endif
 DEVICE_MATRIX_FILE := $(DEVICE_PATH)/configs/vintf/compatibility_matrix.xml
 
 # Wi-Fi: CONNSYS gen4m driver. /dev/wmtWifi powers the function on and off

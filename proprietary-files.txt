@@ -56,26 +56,19 @@ vendor/lib64/libladder.so
 vendor/lib/libgralloc_extra.so
 vendor/lib/libgralloc_metadata.so
 
-# Graphics - MediaTek hwcomposer and its display-processing (PQ/MDP) dependencies
-vendor/bin/hw/android.hardware.graphics.composer@3.3-service
-vendor/lib64/hw/hwcomposer.mt6765.so
-vendor/lib64/libcomposer_ext.so
+# Graphics - MediaTek display-processing (PQ/MDP) libraries, which the
+# PowerVR GLES and Vulkan drivers load through libgpu_aux. The MediaTek
+# hwcomposer itself is in proprietary-files-hwcomposer.txt.
 vendor/lib64/libdpframework.so
 vendor/lib64/libmml.so
 vendor/lib64/libpqhdrmetaparser.so
-vendor/lib64/libpqparamparser.so
 vendor/lib64/libpq_sec.so
 vendor/lib64/libpqsharememory.so
 vendor/lib64/libpqtuning.so
-vendor/lib64/libpqxmlparser.so
 vendor/lib64/libsdrparser.so
-vendor/lib64/libsilkybrightnesscore.so
-vendor/lib64/vendor.mediatek.hardware.composer_ext@1.0.so
-vendor/lib64/vendor.mediatek.hardware.composer_ext-V1-ndk.so
 vendor/lib64/vendor.mediatek.hardware.mms-V1-ndk.so
 vendor/lib64/vendor.mediatek.hardware.pq@2.0.so
 vendor/lib64/vendor.mediatek.hardware.pq_aidl-V2-ndk.so
-vendor/lib64/vendor.mediatek.hardware.pq_aidl-V4-ndk.so
 vendor/lib/libdpframework.so
 vendor/lib/libmml.so
 vendor/lib/libpqhdrmetaparser.so

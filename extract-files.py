@@ -62,6 +62,12 @@ module = ExtractUtilsModule(
     lib_fixups=lib_fixups,
 )
 
+# The MediaTek hwcomposer drives MediaTek's display driver, which only the
+# MediaTek kernel has; the Android Common Kernel uses drm_hwcomposer.
+module.add_proprietary_file('proprietary-files-hwcomposer.txt').add_copy_files_guard(
+    'TARGET_KERNEL_VARIANT', 'ack', invert=True
+)
+
 if __name__ == '__main__':
     utils = ExtractUtils.device(module)
     utils.run()

@@ -12,10 +12,4 @@
             <instance>powervr</instance>
         </interface>
     </hal>
-    <!-- MediaTek hwcomposer (vendor/zaqe/p30 blobs) -->
-    <hal format="aidl">
-        <name>android.hardware.graphics.composer3</name>
-        <version>3</version>
-        <fqname>IComposer/default</fqname>
-    </hal>
 </manifest>

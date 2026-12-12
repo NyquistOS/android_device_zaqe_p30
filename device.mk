@@ -142,9 +142,20 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/init/fstab.mt6765:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.mt6765 \
     $(LOCAL_PATH)/configs/init/fstab.mt6765:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/fstab.mt6765 \
     $(LOCAL_PATH)/configs/init/android.hardware.graphics.allocator-service.p30.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.graphics.allocator-service.p30.rc \
-    $(LOCAL_PATH)/configs/init/android.hardware.graphics.composer-service.p30.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.graphics.composer-service.p30.rc \
     $(LOCAL_PATH)/configs/init/init.mt6765.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.mt6765.rc \
     $(LOCAL_PATH)/configs/init/ueventd.mt6765.rc:$(TARGET_COPY_OUT_VENDOR)/etc/ueventd.rc
+
+# Composer. The MediaTek kernel's display driver is MediaTek's own, which only
+# the MediaTek hwcomposer (vendor blobs) drives. On the Android Common Kernel
+# the display is the upstream mediatek-drm KMS driver, which drm_hwcomposer
+# drives, with buffer layouts from the PowerVR mapper's standard metadata.
+ifeq ($(TARGET_KERNEL_VARIANT),ack)
+PRODUCT_PACKAGES += \
+    android.hardware.composer.hwc3-service.drm
+else
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/init/android.hardware.graphics.composer-service.p30.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.graphics.composer-service.p30.rc
+endif
 
 # IPsec: multinetworking tunnels (XFRM interfaces) and tunnel migration
 # (XFRM_MIGRATE), in both kernels.

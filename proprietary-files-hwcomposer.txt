@@ -1,0 +1,14 @@
+# MediaTek hwcomposer, for the MediaTek kernel only. It drives MediaTek's own
+# display driver; on the Android Common Kernel (TARGET_KERNEL_VARIANT=ack)
+# drm_hwcomposer drives the upstream mediatek-drm driver instead, and these
+# are not installed. Its other dependencies are shared with the GPU driver
+# and stay in proprietary-files.txt.
+vendor/bin/hw/android.hardware.graphics.composer@3.3-service
+vendor/lib64/hw/hwcomposer.mt6765.so
+vendor/lib64/libcomposer_ext.so
+vendor/lib64/libpqparamparser.so
+vendor/lib64/libpqxmlparser.so
+vendor/lib64/libsilkybrightnesscore.so
+vendor/lib64/vendor.mediatek.hardware.composer_ext@1.0.so
+vendor/lib64/vendor.mediatek.hardware.composer_ext-V1-ndk.so
+vendor/lib64/vendor.mediatek.hardware.pq_aidl-V4-ndk.so
