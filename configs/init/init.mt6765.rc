@@ -52,3 +52,13 @@ on boot
     # Backlight (disp_pwm via mtk_leds)
     chown system system /sys/class/leds/lcd-backlight/brightness
     chmod 0664 /sys/class/leds/lcd-backlight/brightness
+
+# adb from early boot on debuggable builds. With sys.usb.configfs=2 the
+# gadget is the gadget HAL's, which binds it when system_server's USB
+# service sets its functions, and system_server's adb service starts adbd,
+# so a boot that fails before that has no adb. On these builds, start adbd
+# here, before zygote forks system_server; the gadget HAL sets up adb when
+# it starts, if persist.sys.usb.config has it, and pulls the gadget up once
+# adbd has written its descriptors.
+on post-fs-data && property:ro.debuggable=1
+    start adbd
