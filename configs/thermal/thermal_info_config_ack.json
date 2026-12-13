@@ -1,0 +1,33 @@
+{
+    "Comment": "ZAQE P30 (MT6762) on the Android Common Kernel. The kernel throttles the CPUs and the GPU itself from the cpu-thermal zone; this reports it.",
+    "Sensors": [
+        {
+            "Name": "cpu-thermal",
+            "ZoneName": "cpu-thermal",
+            "Type": "CPU",
+            "HotThreshold": [
+                "NAN",
+                "NAN",
+                "NAN",
+                85.0,
+                "NAN",
+                "NAN",
+                117.0
+            ],
+            "HotHysteresis": [
+                0.0,
+                0.0,
+                0.0,
+                2.0,
+                0.0,
+                0.0,
+                2.0
+            ],
+            "VrThreshold": "NAN",
+            "Multiplier": 0.001,
+            "PollingDelay": 5000,
+            "PassiveDelay": 1000,
+            "SendCallback": true
+        }
+    ]
+}

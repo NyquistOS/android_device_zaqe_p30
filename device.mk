@@ -194,6 +194,14 @@ PRODUCT_PACKAGES += \
     android.hardware.memtrack-service.mediatek \
     android.hardware.thermal-service.mediatek
 
+# The thermal HAL's sensors, by the kernel's thermal zone names. The Android
+# Common Kernel has the SoC's cpu-thermal zone, which throttles the CPUs and
+# the GPU itself.
+ifeq ($(TARGET_KERNEL_VARIANT),ack)
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/thermal/thermal_info_config_ack.json:$(TARGET_COPY_OUT_VENDOR)/etc/thermal_info_config.json
+endif
+
 # MIDI: the android.media.midi service, over every transport the P30 has:
 # Bluetooth LE (BluetoothMidiService), USB host (USB audio class driver)
 # and USB peripheral (the configfs MIDI function the gadget HAL sets up).
