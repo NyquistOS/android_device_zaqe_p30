@@ -153,10 +153,11 @@ PRODUCT_COPY_FILES += \
 # Composer. The MediaTek kernel's display driver is MediaTek's own, which only
 # the MediaTek hwcomposer (vendor blobs) drives. On the Android Common Kernel
 # the display is the upstream mediatek-drm KMS driver, which drm_hwcomposer
-# drives, with buffer layouts from the PowerVR mapper's standard metadata.
+# drives, with buffer layouts from the PowerVR mapper's standard metadata and
+# the fds of MediaTek's PowerVR buffer handles (composer/).
 ifeq ($(TARGET_KERNEL_VARIANT),ack)
 PRODUCT_PACKAGES += \
-    android.hardware.composer.hwc3-service.drm
+    android.hardware.composer.hwc3-service.p30
 else
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/init/android.hardware.graphics.composer-service.p30.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.graphics.composer-service.p30.rc

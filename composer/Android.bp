@@ -1,0 +1,22 @@
+//
+// SPDX-FileCopyrightText: The NyquistOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// drm_hwcomposer for the P30: the upstream composer, with the buffer handle
+// layout of MediaTek's PowerVR gralloc (BufferInfoMtkPowerVR.cpp).
+cc_binary {
+    name: "android.hardware.composer.hwc3-service.p30",
+
+    defaults: [
+        "android.hardware.composer.hwc3-service.drm.defaults",
+    ],
+
+    srcs: ["BufferInfoMtkPowerVR.cpp"],
+
+    relative_install_path: "hw",
+    vendor: true,
+
+    vintf_fragments: [":drm_hwcomposer_vintf_manifest"],
+    init_rc: ["android.hardware.composer.hwc3-service.p30.rc"],
+}
