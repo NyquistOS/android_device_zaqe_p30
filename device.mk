@@ -16,6 +16,14 @@ PRODUCT_SOONG_NAMESPACES += \
     hardware/google/pixel/pixelstats \
     hardware/mediatek
 
+# ART heap. The limits are MediaTek's for panels under 3.5 megapixels
+# (device-vext.mk); the other tunables are AOSP's for a phone of this memory.
+PRODUCT_VENDOR_PROPERTIES += \
+    dalvik.vm.heapgrowthlimit=256m \
+    dalvik.vm.heapsize=512m
+
+$(call inherit-product, frameworks/native/build/phone-xhdpi-4096-dalvik-heap.mk)
+
 # A/B
 PRODUCT_PACKAGES += \
     android.hardware.boot-service.mediatek \
