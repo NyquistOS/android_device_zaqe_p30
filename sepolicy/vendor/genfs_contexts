@@ -1,5 +1,7 @@
-# eMMC CID (connsys_nvram)
+# eMMC CID (connsys_nvram), with the BSP kernel and with ACK, which has the
+# SoC's devices under /soc
 genfscon sysfs /devices/platform/11230000.mmc/mmc_host/mmc0/mmc0:0001/cid u:object_r:sysfs_emmc_cid:s0
+genfscon sysfs /devices/platform/soc/11230000.mmc/mmc_host/mmc0/mmc0:0001/cid u:object_r:sysfs_emmc_cid:s0
 
 # gen4m fallback Wi-Fi MAC address parameter (connsys_nvram)
 genfscon sysfs /module/wlan_drv_gen4m_6765/parameters/mac_fallback u:object_r:sysfs_wlan_mac_fallback:s0
@@ -11,3 +13,10 @@ genfscon sysfs /devices/platform/11220000.audio/I2S0DL1OUTPUT/pmdown_time u:obje
 
 # MSA311 accelerometer on I2C1, with its IIO device (sensors HAL)
 genfscon sysfs /devices/platform/11008000.i2c/i2c-1/1-0062 u:object_r:sysfs_accelerometer:s0
+genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-0062 u:object_r:sysfs_accelerometer:s0
+
+# Power supplies (health HAL), with ACK: the MT6357 fuel gauge, the BQ25601
+# charger and the USB Type-C port
+genfscon sysfs /devices/platform/soc/1000d000.pwrap/1000d000.pwrap:pmic/mt6357-fuel-gauge/power_supply u:object_r:sysfs_batteryinfo:s0
+genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-006b/power_supply u:object_r:sysfs_batteryinfo:s0
+genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-0022/power_supply u:object_r:sysfs_batteryinfo:s0
