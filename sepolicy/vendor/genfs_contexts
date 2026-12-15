@@ -20,3 +20,8 @@ genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-0062 u:object_r:sysfs_
 genfscon sysfs /devices/platform/soc/1000d000.pwrap/1000d000.pwrap:pmic/mt6357-fuel-gauge/power_supply u:object_r:sysfs_batteryinfo:s0
 genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-006b/power_supply u:object_r:sysfs_batteryinfo:s0
 genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-0022/power_supply u:object_r:sysfs_batteryinfo:s0
+
+# Display backlight, with ACK: the pwm-backlight class device, which the
+# composer drives (drm_hwcomposer's SysfsBacklightController)
+genfscon sysfs /class/backlight u:object_r:sysfs_leds:s0
+genfscon sysfs /devices/platform/backlight/backlight u:object_r:sysfs_leds:s0
