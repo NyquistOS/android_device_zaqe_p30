@@ -55,7 +55,7 @@ on boot
 # service sets its functions, and system_server's adb service starts adbd,
 # so a boot that fails before that has no adb. On these builds, start adbd
 # here, before zygote forks system_server; the gadget HAL sets up adb when
-# it starts, if persist.sys.usb.config has it, and pulls the gadget up once
+# it starts, if sys.usb.config has it, and pulls the gadget up once
 # adbd has written its descriptors.
 on post-fs-data && property:ro.debuggable=1
     start adbd
