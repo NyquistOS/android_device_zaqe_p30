@@ -91,6 +91,9 @@ BOARD_BOOTCONFIG := androidboot.hardware=$(TARGET_BOARD_PLATFORM)
 # (and on the Android Common Kernel its PHY, regulator and pinctrl modules)
 # probe from the vendor ramdisk; let init wait for it (up to 10 s).
 BOARD_KERNEL_CMDLINE += androidboot.wait_for_udc=true
+# Console log level: errors and worse. The 6.6 kernel's default (8) sends
+# every message through its printk UART console.
+BOARD_KERNEL_CMDLINE += loglevel=4
 ifeq ($(TARGET_KERNEL_VARIANT),ack)
 # pstore: the ramoops layout of the stock and 6.6 kernels, which get it from
 # LK (mem_address, mem_size, console_size and pmsg_size, from the
