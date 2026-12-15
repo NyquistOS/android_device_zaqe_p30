@@ -2,3 +2,7 @@
 # in system_dlkm, and vendor modules depend on them (cfg80211 on rfkill).
 r_dir_file(vendor_modprobe, system_dlkm_file)
 allow vendor_modprobe system_dlkm_file:system module_load;
+
+# cfg80211 puts the certificates of the regulatory database into a keyring
+# of its own when it loads, in the context of modprobe.
+allow vendor_modprobe self:key write;

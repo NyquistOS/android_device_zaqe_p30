@@ -33,4 +33,7 @@ allow init sysfs_wlan_mac_fallback:file { getattr setattr };
 # The factory data of the Bluetooth driver (ACK).
 allow connsys_nvram sysfs_bt_factory_config:file w_file_perms;
 
+# The factory data of the Wi-Fi driver (ACK).
+allow connsys_nvram sysfs_wlan_factory_data:file w_file_perms;
+
 set_prop(connsys_nvram, vendor_connsys_nvram_prop)

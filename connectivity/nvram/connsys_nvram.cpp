@@ -7,13 +7,17 @@
 // their drivers.
 //
 // Wi-Fi: the factory record (MAC address, country code, band enables and
-// the board TX power tables) is written to the gen4m driver through
-// /dev/wmtWifi as "WR-BUF:NVRAM" + record; the driver applies it at every
-// Wi-Fi power-on. The record is passed unmodified: the driver takes the MAC
-// address from it when it holds one, else from the CONNSYS eFuse, which only
-// the driver can read (the firmware reports it at power-on), else from its
-// mac_fallback parameter, which is set here to the derived address below.
-// The driver reports its choice in its mac_origin parameter.
+// the board TX power tables) goes to the driver, which applies it at every
+// Wi-Fi power-on, together with the derived address below as a fallback.
+// The record is passed unmodified: the driver takes the MAC address from it
+// when it holds one, else from the CONNSYS eFuse, which only the driver can
+// read (the firmware reports it at power-on), else the fallback. It reports
+// its choice in its mac_origin attribute or parameter.
+//   - MediaTek kernel (gen4m): the record is written to /dev/wmtWifi as
+//     "WR-BUF:NVRAM" + record, the fallback to its mac_fallback parameter.
+//   - Android Common Kernel (mt76): record and fallback are written in one
+//     go to the factory_data attribute of the WMAC, which registers its
+//     wiphy (and so wlan0) once it has them.
 //
 // Bluetooth: the BD address and the radio, TX power offset and sleep
 // settings from the factory record are published as read-only properties.
@@ -87,6 +91,10 @@ constexpr char kWifiNvramCommand[] = "WR-BUF:NVRAM";
 // gen4m: used only when neither the record nor the eFuse has an address.
 constexpr char kWifiMacFallbackParam[] =
         "/sys/module/wlan_drv_gen4m_6765/parameters/mac_fallback";
+// mt76 (Android Common Kernel): the record (if any) followed by the
+// fallback address, all zero when there is none.
+constexpr char kWifiKernelDriver[] = "/sys/bus/platform/drivers/mt6765-wmac";
+constexpr char kWifiFactoryData[] = "/sys/devices/platform/soc/18000000.wifi/factory_data";
 
 // Bluetooth record. Two layouts exist, 438 bytes (the P30's) and 5132 bytes
 // (later BSPs, which only append fields); both start with:
@@ -202,20 +210,43 @@ void SetProp(const char* name, const std::string& value) {
     if (!SetProperty(name, value)) LOG(ERROR) << "Unable to set " << name;
 }
 
-// Hands the driver the address to use when neither the factory record nor
-// the eFuse holds one. Returns the address, or nullopt when none could be
-// derived or the driver did not take it.
-std::optional<Address> SetWifiMacFallback() {
+// The address to use when neither the factory record nor the eFuse holds
+// one.
+std::optional<Address> WifiMacFallback() {
     auto derived = DeriveAddress("wlan");
     if (!derived) {
         LOG(ERROR) << "Wi-Fi: no hardware identifier to derive a fallback MAC address from";
-        return std::nullopt;
     }
+    return derived;
+}
+
+// gen4m: hands the driver the fallback address. Returns it, or nullopt when
+// the driver did not take it.
+std::optional<Address> SetWifiMacFallback(const std::optional<Address>& derived) {
+    if (!derived) return std::nullopt;
     if (!WriteStringToFile(FormatAddress(*derived), kWifiMacFallbackParam)) {
         PLOG(ERROR) << "Wi-Fi: unable to set " << kWifiMacFallbackParam;
         return std::nullopt;
     }
     return derived;
+}
+
+// mt76: hands the driver the record and the fallback address.
+bool WriteWifiFactoryData(const std::vector<uint8_t>* nvram,
+                          const std::optional<Address>& fallback) {
+    if (!WaitForDevice(kWifiFactoryData)) return false;
+    std::string data;
+    if (nvram) data.assign(nvram->begin(), nvram->end());
+    Address addr = fallback.value_or(Address{});
+    data.append(addr.begin(), addr.end());
+    unique_fd fd(TEMP_FAILURE_RETRY(open(kWifiFactoryData, O_WRONLY | O_CLOEXEC)));
+    ssize_t written = -1;
+    if (fd.ok()) written = TEMP_FAILURE_RETRY(write(fd.get(), data.data(), data.size()));
+    if (written != static_cast<ssize_t>(data.size())) {
+        PLOG(ERROR) << "Wi-Fi: the driver refused the factory data";
+        return false;
+    }
+    return true;
 }
 
 bool WriteWifiRecord(const std::vector<uint8_t>& nvram) {
@@ -233,10 +264,13 @@ bool WriteWifiRecord(const std::vector<uint8_t>& nvram) {
 }
 
 void ProvisionWifi() {
+    const bool mt76 = access(kWifiKernelDriver, F_OK) == 0;
+
     // Set before the record, and whether or not a record exists: it is only
     // used when the record and the eFuse both lack an address, and replaces
     // the address the driver would otherwise generate at every power-on.
-    auto fallback = SetWifiMacFallback();
+    auto fallback = WifiMacFallback();
+    if (!mt76) fallback = SetWifiMacFallback(fallback);
     SetProp(kPropWifiMacFallback, fallback ? FormatAddress(*fallback) : "none");
 
     auto record = LoadFactoryRecord(kWifiRecord, {kWifiRecordSize});
@@ -250,15 +284,18 @@ void ProvisionWifi() {
             LOG(ERROR) << "Wi-Fi: the factory record has no MAC address; the driver "
                           "uses the eFuse address, else the fallback";
         }
-        applied = WriteWifiRecord(record->payload);
+        applied = mt76 ? WriteWifiFactoryData(&record->payload, fallback)
+                       : WriteWifiRecord(record->payload);
     } else {
         // Nothing to calibrate with: the driver runs on its built-in
-        // defaults.
+        // defaults. mt76 still needs the fallback address to register.
         LOG(ERROR) << "Wi-Fi: no factory record; the radio runs uncalibrated";
+        if (mt76) WriteWifiFactoryData(nullptr, fallback);
     }
 
     // "nvram": the record's address. "chip": the driver picks the eFuse
-    // address, else mac_fallback (see its mac_origin parameter).
+    // address, else the fallback (see its mac_origin attribute or
+    // parameter).
     const char* origin = applied && record_mac ? "nvram" : "chip";
     LOG(INFO) << "Wi-Fi: factory record "
               << (applied ? std::string("from ") + ToString(record->source) + " applied"

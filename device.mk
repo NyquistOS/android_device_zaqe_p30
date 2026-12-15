@@ -289,10 +289,22 @@ endif
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.software.verified_boot.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.verified_boot.xml
 
-# Wi-Fi: AOSP HAL + supplicant with the LineageOS hardware/mediatek legacy
-# HAL and driver command libraries.
+# Wi-Fi: AOSP HAL + supplicant. On the Android Common Kernel the vendor
+# HAL library is the P30's own (connectivity/wifi) and cfg80211 takes the
+# regulatory rules from the signed wireless-regdb database; on the MediaTek
+# kernel the LineageOS hardware/mediatek legacy HAL and driver command
+# libraries drive gen4m.
+ifeq ($(TARGET_KERNEL_VARIANT),ack)
+PRODUCT_PACKAGES += \
+    libwifi-hal-p30
+
+PRODUCT_COPY_FILES += \
+    external/wireless-regdb/regulatory.db:$(TARGET_COPY_OUT_VENDOR)/firmware/regulatory.db \
+    external/wireless-regdb/regulatory.db.p7s:$(TARGET_COPY_OUT_VENDOR)/firmware/regulatory.db.p7s
+else
 PRODUCT_SOONG_NAMESPACES += \
     hardware/mediatek/wlan/wifi_hal
+endif
 
 PRODUCT_PACKAGES += \
     android.hardware.wifi-service \

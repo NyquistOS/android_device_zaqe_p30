@@ -1,0 +1,33 @@
+//
+// SPDX-FileCopyrightText: The NyquistOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// Wi-Fi vendor HAL library for the mac80211 driver of the Android Common
+// Kernel (wifi_hal.cpp). The AIDL Wi-Fi HAL loads it through the descriptor
+// in /vendor/etc/wifi/vendor_hals.
+cc_library_shared {
+    name: "libwifi-hal-p30",
+    vendor: true,
+    compile_multilib: "first",
+    srcs: ["wifi_hal.cpp"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    header_libs: ["wifi_legacy_headers"],
+    shared_libs: [
+        "liblog",
+        "libnl",
+    ],
+    required: ["wifi_vendor_hal_p30.xml"],
+}
+
+prebuilt_etc {
+    name: "wifi_vendor_hal_p30.xml",
+    src: "wifi_vendor_hal_p30.xml",
+    filename: "p30.xml",
+    sub_dir: "wifi/vendor_hals",
+    vendor: true,
+}

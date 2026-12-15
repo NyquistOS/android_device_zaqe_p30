@@ -4,6 +4,9 @@ type sysfs_emmc_cid, fs_type, sysfs_type;
 # Factory data of the Bluetooth driver, with ACK (connsys_nvram)
 type sysfs_bt_factory_config, fs_type, sysfs_type;
 
+# Factory data of the Wi-Fi driver, with ACK (connsys_nvram)
+type sysfs_wlan_factory_data, fs_type, sysfs_type;
+
 # gen4m fallback Wi-Fi MAC address parameter (connsys_nvram)
 type sysfs_wlan_mac_fallback, fs_type, sysfs_type;
 

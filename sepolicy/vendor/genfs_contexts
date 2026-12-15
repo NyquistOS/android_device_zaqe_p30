@@ -6,6 +6,9 @@ genfscon sysfs /devices/platform/soc/11230000.mmc/mmc_host/mmc0/mmc0:0001/cid u:
 # Factory data of the Bluetooth driver, with ACK (connsys_nvram)
 genfscon sysfs /devices/platform/soc/18002000.connsys/mtk_connsys.bt.0/factory_config u:object_r:sysfs_bt_factory_config:s0
 
+# Factory data of the Wi-Fi driver, with ACK (connsys_nvram)
+genfscon sysfs /devices/platform/soc/18000000.wifi/factory_data u:object_r:sysfs_wlan_factory_data:s0
+
 # gen4m fallback Wi-Fi MAC address parameter (connsys_nvram)
 genfscon sysfs /module/wlan_drv_gen4m_6765/parameters/mac_fallback u:object_r:sysfs_wlan_mac_fallback:s0
 

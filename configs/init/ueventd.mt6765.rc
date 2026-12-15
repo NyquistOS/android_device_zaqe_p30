@@ -32,6 +32,10 @@ firmware_directories /vendor/firmware/
 # boot by connsys_nvram (connectivity/nvram).
 /sys/devices/platform/soc/18002000.connsys/mtk_connsys.bt.0 factory_config 0200 system system
 
+# Wi-Fi, with ACK: the factory data of the WMAC (mt76), written once at boot
+# by connsys_nvram (connectivity/nvram).
+/sys/devices/platform/soc/18000000.wifi factory_data 0200 system system
+
 # Audio: the power-down delay of the DAI links that play through the
 # ES9018K2M DACs, the user's idle power-down delay set by the audio HAL.
 /sys/devices/platform/11220000.audio/DEEP_BUFFER_DL_OUTPUT pmdown_time 0664 system audio
