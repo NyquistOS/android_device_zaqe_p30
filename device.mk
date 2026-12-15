@@ -73,9 +73,17 @@ PRODUCT_COPY_FILES += \
     frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml \
     frameworks/av/services/audiopolicy/config/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml
 
-# Bluetooth: open HCI HAL over /dev/stpbt (connectivity/bluetooth).
+# Bluetooth. MediaTek kernel: open HCI HAL over /dev/stpbt
+# (connectivity/bluetooth). Android Common Kernel: the controller is an HCI
+# device of the kernel (btmtkconnsys), which the AOSP HAL opens through an
+# HCI user channel.
+ifeq ($(TARGET_KERNEL_VARIANT),ack)
+PRODUCT_PACKAGES += \
+    android.hardware.bluetooth-service.default
+else
 PRODUCT_PACKAGES += \
     android.hardware.bluetooth-service.p30
+endif
 
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.bluetooth_le.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth_le.xml
@@ -94,11 +102,19 @@ PRODUCT_PACKAGES += \
 PRODUCT_VENDOR_PROPERTIES += \
     config.disable_cameraservice=true
 
-# Connectivity: open CONNSYS (WMT) bring-up daemon (connectivity/wmt) and
-# factory Wi-Fi/Bluetooth data loader (connectivity/nvram).
+# Connectivity: factory Wi-Fi/Bluetooth data loader (connectivity/nvram),
+# and, with the MediaTek kernel, the open CONNSYS (WMT) bring-up daemon
+# (connectivity/wmt). The Android Common Kernel's CONNSYS drivers bring the
+# subsystem up themselves (connectivity/connsys.ack.rc).
 PRODUCT_PACKAGES += \
-    connsys_nvram \
+    connsys_nvram
+ifeq ($(TARGET_KERNEL_VARIANT),ack)
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/connectivity/connsys.ack.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/connsys.rc
+else
+PRODUCT_PACKAGES += \
     wmtd
+endif
 
 # Fastbootd
 PRODUCT_PACKAGES += \

@@ -3,6 +3,9 @@
 genfscon sysfs /devices/platform/11230000.mmc/mmc_host/mmc0/mmc0:0001/cid u:object_r:sysfs_emmc_cid:s0
 genfscon sysfs /devices/platform/soc/11230000.mmc/mmc_host/mmc0/mmc0:0001/cid u:object_r:sysfs_emmc_cid:s0
 
+# Factory data of the Bluetooth driver, with ACK (connsys_nvram)
+genfscon sysfs /devices/platform/soc/18002000.connsys/mtk_connsys.bt.0/factory_config u:object_r:sysfs_bt_factory_config:s0
+
 # gen4m fallback Wi-Fi MAC address parameter (connsys_nvram)
 genfscon sysfs /module/wlan_drv_gen4m_6765/parameters/mac_fallback u:object_r:sysfs_wlan_mac_fallback:s0
 
@@ -32,6 +35,7 @@ genfscon sysfs /devices/platform/soc/1000d000.pwrap/1000d000.pwrap:pmic/mt6357-f
 genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-006b/power_supply/bq256xx-charger/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-006b/power_supply/bq256xx-battery/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-0022/power_supply/tcpm-source-psy-1-0022/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/18002000.connsys/wakeup u:object_r:sysfs_wakeup:s0
 
 # Display backlight, with ACK: the pwm-backlight class device, which the
 # composer drives (drm_hwcomposer's SysfsBacklightController)

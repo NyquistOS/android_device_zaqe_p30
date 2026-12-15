@@ -17,7 +17,10 @@
 //
 // Bluetooth: the BD address and the radio, TX power offset and sleep
 // settings from the factory record are published as read-only properties.
-// The Bluetooth HAL sends them to the controller after each power-on.
+// With the MediaTek kernel, the Bluetooth HAL sends them to the controller
+// after each power-on. With the Android Common Kernel, they are handed to
+// the kernel's Bluetooth driver (btmtkconnsys), which sends them itself and
+// only registers its HCI device once it has them.
 //
 // Error path: when there is no factory address (for Wi-Fi: none in the
 // record and none in the eFuse; for Bluetooth, which has no eFuse address
@@ -109,6 +112,13 @@ constexpr Address kBtPlaceholderAddr = {0x00, 0x00, 0x46, 0x00, 0x00, 0x01};
 const std::vector<uint8_t> kBtDefaultRadio = {0x07, 0x00, 0x00, 0x00, 0x05, 0x07, 0x00, 0x00};
 const std::vector<uint8_t> kBtDefaultTxPowerOffset(16, 0xff);
 const std::vector<uint8_t> kBtDefaultSleep = {0x03, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00};
+
+// btmtkconnsys (Android Common Kernel): the factory_config attribute takes
+// the settings as its vendor commands do: address (least significant octet
+// first), radio (8), TX power offsets (16), sleep (7).
+constexpr char kBtKernelDriver[] = "/sys/module/btmtkconnsys";
+constexpr char kBtFactoryConfig[] =
+        "/sys/devices/platform/soc/18002000.connsys/mtk_connsys.bt.0/factory_config";
 
 constexpr auto kDeviceWait = std::chrono::seconds(10);
 
@@ -258,6 +268,25 @@ void ProvisionWifi() {
     SetProp(kPropWifiMacOrigin, origin);
 }
 
+// Hands the settings to btmtkconnsys, whose HCI device then registers.
+bool WriteBtFactoryConfig(const Address& addr, const std::vector<uint8_t>& radio,
+                          const std::vector<uint8_t>& tx_power_offset,
+                          const std::vector<uint8_t>& sleep) {
+    if (!WaitForDevice(kBtFactoryConfig)) return false;
+    std::string config(addr.rbegin(), addr.rend());
+    config.append(radio.begin(), radio.end());
+    config.append(tx_power_offset.begin(), tx_power_offset.end());
+    config.append(sleep.begin(), sleep.end());
+    unique_fd fd(TEMP_FAILURE_RETRY(open(kBtFactoryConfig, O_WRONLY | O_CLOEXEC)));
+    ssize_t written = -1;
+    if (fd.ok()) written = TEMP_FAILURE_RETRY(write(fd.get(), config.data(), config.size()));
+    if (written != static_cast<ssize_t>(config.size())) {
+        PLOG(ERROR) << "Bluetooth: the driver refused the factory data";
+        return false;
+    }
+    return true;
+}
+
 void ProvisionBluetooth() {
     auto record = LoadFactoryRecord(kBtRecord, kBtRecordSizes);
 
@@ -306,6 +335,10 @@ void ProvisionBluetooth() {
     if (addr) {
         SetProp(kPropBtAddr, FormatAddress(*addr));
         SetProp(kPropBtAddrOrigin, origin);
+        if (access(kBtKernelDriver, F_OK) == 0 &&
+            WriteBtFactoryConfig(*addr, radio, tx_power_offset, sleep)) {
+            LOG(INFO) << "Bluetooth: factory data handed to the driver";
+        }
     } else {
         LOG(ERROR) << "Bluetooth: no address available, Bluetooth stays off";
     }

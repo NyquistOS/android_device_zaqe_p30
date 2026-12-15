@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Applies the factory Wi-Fi/Bluetooth data. Started from wmtd.rc once the
-# CONNSYS drivers are loaded. Reads the nvdata records (root:system and
-# root:bluetooth, 0660) and, when those are unusable, the raw nvram
-# partition, which ueventd makes group-readable by system for it.
+# CONNSYS drivers are loaded (MediaTek kernel), or from connsys.ack.rc at
+# boot (Android Common Kernel, whose drivers load in early-init). Reads the
+# nvdata records (root:system and root:bluetooth, 0660) and, when those are
+# unusable, the raw nvram partition, which ueventd makes group-readable by
+# system for it.
 
 on early-fs
     # Mount point of the read-only factory data partition (fstab.mt6765),
