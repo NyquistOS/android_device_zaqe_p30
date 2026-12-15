@@ -142,7 +142,10 @@ BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNE
 BOARD_VENDOR_KERNEL_MODULES := $(wildcard $(KERNEL_PATH)/modules/vendor_dlkm/*.ko)
 BOARD_VENDOR_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/modules/vendor_dlkm/modules.load))
 BOARD_SYSTEM_KERNEL_MODULES := $(wildcard $(KERNEL_PATH)/modules/system_dlkm/*.ko)
-BOARD_SYSTEM_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/modules/system_dlkm/modules.load))
+# All of the GKI modules but the kernel's Bluetooth RFCOMM and HIDP
+# profiles: Android's Bluetooth stack implements both in userspace, and
+# rfcomm would only start a kernel RFCOMM listener (krfcommd) besides it.
+BOARD_SYSTEM_KERNEL_MODULES_LOAD := $(filter-out rfcomm.ko hidp.ko,$(strip $(shell cat $(KERNEL_PATH)/modules/system_dlkm/modules.load)))
 BOARD_KERNEL_MODULES_LOAD_ALLOW_MISSING := true
 # The kernel enforces module signatures (MODULE_SIG_FORCE), and stripping
 # a signed module drops its signature, so ship the modules as built.
