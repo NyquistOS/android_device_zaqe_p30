@@ -11,6 +11,11 @@
     <bool name="config_voice_capable">false</bool>
     <bool name="config_sms_capable">false</bool>
 
+    <!-- The only hardware keys are the power key, the media keys and the
+         volume wheel: no back, home or recents key, so the system needs its
+         navigation bar (gestural or three-button). -->
+    <bool name="config_showNavigationBar">true</bool>
+
     <!-- No vibrator -->
     <bool name="config_hasVibrator">false</bool>
 

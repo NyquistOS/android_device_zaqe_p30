@@ -30,8 +30,12 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/vabc_features.m
 # Device
 $(call inherit-product, device/zaqe/p30/device.mk)
 
-# Lineage
-$(call inherit-product, vendor/lineage/config/common_full_tablet_wifionly.mk)
+# Lineage: a handheld without telephony. Not Lineage's tablet configuration,
+# which is for large screens: it lets the internal display host desktop
+# windowing sessions (whose app handle is drawn over each app's status bar)
+# and turns on the communal hub, neither of which fits a 480x854 panel.
+$(call inherit-product, vendor/lineage/config/common_mobile_full.mk)
+$(call inherit-product, vendor/lineage/config/wifionly.mk)
 
 PRODUCT_NAME := lineage_p30
 PRODUCT_DEVICE := p30
