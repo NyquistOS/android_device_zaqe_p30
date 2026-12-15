@@ -42,3 +42,12 @@ firmware_directories /vendor/firmware/
 # it down and up (drm_hwcomposer's SysfsBacklightController).
 /sys/class/backlight/* brightness 0664 system system
 /sys/class/backlight/* bl_power   0664 system system
+
+# Display backlight, with ACK: the composer sets its brightness and powers
+# it down and up (drm_hwcomposer's SysfsBacklightController).
+/sys/class/backlight/* brightness 0664 system system
+/sys/class/backlight/* bl_power   0664 system system
+
+# Raw factory backup of the Wi-Fi/Bluetooth data (connectivity/nvram):
+# read-only for the system group, written by no one.
+/dev/block/by-name/nvram    0640   root       system

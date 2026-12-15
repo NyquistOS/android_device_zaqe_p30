@@ -8,7 +8,7 @@ init_daemon_domain(connsys_nvram)
 r_dir_file(connsys_nvram, nvdata_file)
 
 # Factory backup on the raw nvram partition (root:system 0640, set by
-# connsys_nvram.rc).
+# ueventd.mt6765.rc).
 allow connsys_nvram block_device:dir search;
 allow connsys_nvram block_device:lnk_file read;
 allow connsys_nvram nvram_device:lnk_file read;
