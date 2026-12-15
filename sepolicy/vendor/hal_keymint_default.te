@@ -1,0 +1,3 @@
+# The non-secure KeyMint reports the device's serial number in its
+# attestation ids
+get_prop(hal_keymint_default, serialno_prop)

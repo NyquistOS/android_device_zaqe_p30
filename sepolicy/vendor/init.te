@@ -1,0 +1,5 @@
+# dumpstate.rc hands the eMMC's ext_csd to bugreports at boot, while
+# debuggable builds have debugfs mounted
+userdebug_or_eng(`
+  allow init debugfs_mmc:file setattr;
+')

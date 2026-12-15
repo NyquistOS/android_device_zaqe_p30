@@ -33,15 +33,13 @@ firmware_directories /vendor/firmware/
 /sys/devices/platform/11220000.audio/DEEP_BUFFER_DL_OUTPUT pmdown_time 0664 system audio
 /sys/devices/platform/11220000.audio/I2S0DL1OUTPUT         pmdown_time 0664 system audio
 
-# Sensors: the MSA311 accelerometer (I2C1, 0x62). The sensors HAL sets its
+# Sensors: the MSA311 accelerometer (I2C1, 0x62), with the BSP kernel and
+# with ACK, which has the SoC's devices under /soc. The sensors HAL sets its
 # range and output data rate.
-/sys/devices/platform/11008000.i2c/i2c-1/1-0062/iio:device* in_accel_scale              0664 system system
-/sys/devices/platform/11008000.i2c/i2c-1/1-0062/iio:device* in_accel_sampling_frequency 0664 system system
-
-# Display backlight, with ACK: the composer sets its brightness and powers
-# it down and up (drm_hwcomposer's SysfsBacklightController).
-/sys/class/backlight/* brightness 0664 system system
-/sys/class/backlight/* bl_power   0664 system system
+/sys/devices/platform/11008000.i2c/i2c-1/1-0062/iio:device*     in_accel_scale              0664 system system
+/sys/devices/platform/11008000.i2c/i2c-1/1-0062/iio:device*     in_accel_sampling_frequency 0664 system system
+/sys/devices/platform/soc/11008000.i2c/i2c-1/1-0062/iio:device* in_accel_scale              0664 system system
+/sys/devices/platform/soc/11008000.i2c/i2c-1/1-0062/iio:device* in_accel_sampling_frequency 0664 system system
 
 # Display backlight, with ACK: the composer sets its brightness and powers
 # it down and up (drm_hwcomposer's SysfsBacklightController).

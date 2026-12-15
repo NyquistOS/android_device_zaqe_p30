@@ -21,6 +21,18 @@ genfscon sysfs /devices/platform/soc/1000d000.pwrap/1000d000.pwrap:pmic/mt6357-f
 genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-006b/power_supply u:object_r:sysfs_batteryinfo:s0
 genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-0022/power_supply u:object_r:sysfs_batteryinfo:s0
 
+# Wakeup sources of devices (system_suspend reads their statistics), with
+# ACK. Those of the auto-numbered musb-hdrc and alarmtimer devices are in
+# file_contexts.
+genfscon sysfs /devices/platform/gpio-keys/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/10010000.keyboard/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/1000d000.pwrap/1000d000.pwrap:pmic/mt6357-rtc/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/1000d000.pwrap/1000d000.pwrap:pmic/mt6357-fuel-gauge/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/1000d000.pwrap/1000d000.pwrap:pmic/mt6357-fuel-gauge/power_supply/mt6357-battery/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-006b/power_supply/bq256xx-charger/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-006b/power_supply/bq256xx-battery/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-0022/power_supply/tcpm-source-psy-1-0022/wakeup u:object_r:sysfs_wakeup:s0
+
 # Display backlight, with ACK: the pwm-backlight class device, which the
 # composer drives (drm_hwcomposer's SysfsBacklightController)
 genfscon sysfs /class/backlight u:object_r:sysfs_leds:s0

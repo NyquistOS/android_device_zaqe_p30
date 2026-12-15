@@ -3,3 +3,7 @@ vendor.nyquist.hardware.audio.dac.IDac/default    u:object_r:hal_nyquist_dac_ser
 
 # Microphone settings, served by the audio HAL
 vendor.nyquist.hardware.audio.mic.IMic/default    u:object_r:hal_nyquist_mic_service:s0
+
+# ISharedSecret of the non-secure gatekeeper, which keystore2 negotiates
+# the shared HMAC key with
+android.hardware.security.sharedsecret.ISharedSecret/gatekeeper u:object_r:hal_gatekeeper_service:s0

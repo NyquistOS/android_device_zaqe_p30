@@ -16,3 +16,22 @@
 
 # Audio: microphone settings of IMic
 /data/vendor/audio_mic(/.*)?                                         u:object_r:vendor_audio_mic_data_file:s0
+
+# Same-process HAL: MediaTek's picture quality and MML libraries, loaded by
+# libdpframework (through libgpu_aux) into every graphics client, and the
+# AEABI shim of the 32-bit graphics libraries
+/vendor/lib(64)?/libpq_sec\.so                                       u:object_r:same_process_hal_file:s0
+/vendor/lib(64)?/libmml\.so                                          u:object_r:same_process_hal_file:s0
+/vendor/lib/libshim_aeabi\.so                                        u:object_r:same_process_hal_file:s0
+
+# The para partition is the misc partition (fstab.mt6765: /misc), which
+# AOSP's bootloader message clients (kcmdlinectrl, misctrl, the boot
+# control HAL, update_engine) open as misc_block_device. The by-name link
+# keeps MediaTek's label; ueventd labels the node by its own path first.
+/dev/block/mmcblk0p2                                                 u:object_r:misc_block_device:s0
+
+# Wakeup sources of the auto-numbered devices (system_suspend), with ACK:
+# the musb UDC and the RTC's alarmtimer. ueventd applies these when it
+# relabels /sys after coldboot and on each later uevent.
+/sys/devices/platform/soc/11200000\.usb/musb-hdrc\.[0-9]+\.auto/wakeup(/.*)?                                          u:object_r:sysfs_wakeup:s0
+/sys/devices/platform/soc/1000d000\.pwrap/1000d000\.pwrap:pmic/mt6357-rtc/rtc/rtc[0-9]+/alarmtimer\.[0-9]+\.auto/wakeup(/.*)?  u:object_r:sysfs_wakeup:s0
