@@ -310,8 +310,17 @@ PRODUCT_PACKAGES += \
     android.hardware.wifi-service \
     hostapd \
     wpa_supplicant \
-    wpa_supplicant.conf \
+    wpa_supplicant.conf
+
+# The capabilities the framework is told about, which differ between the
+# two drivers.
+ifeq ($(TARGET_KERNEL_VARIANT),ack)
+PRODUCT_PACKAGES += \
+    WifiResP30Ack
+else
+PRODUCT_PACKAGES += \
     WifiResP30
+endif
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/wifi/p2p_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/p2p_supplicant_overlay.conf \

@@ -31,3 +31,26 @@ prebuilt_etc {
     sub_dir: "wifi/vendor_hals",
     vendor: true,
 }
+
+// Driver commands of wpa_supplicant (driver_cmd.c), linked into it as
+// BOARD_WPA_SUPPLICANT_PRIVATE_LIB. It takes the supplicant's own flags so
+// that it sees the driver structures as the supplicant does.
+cc_library_static {
+    name: "lib_driver_cmd_p30",
+    vendor: true,
+    srcs: ["driver_cmd.c"],
+    defaults: ["wpa_supplicant_cflags_default"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wno-unused-parameter",
+    ],
+    include_dirs: [
+        "external/libnl/include",
+        "external/wpa_supplicant_8/src",
+        "external/wpa_supplicant_8/src/common",
+        "external/wpa_supplicant_8/src/drivers",
+        "external/wpa_supplicant_8/src/utils",
+    ],
+    shared_libs: ["libnl"],
+}

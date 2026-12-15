@@ -294,9 +294,15 @@ ifeq ($(TARGET_KERNEL_VARIANT),ack)
 # vendor HAL library in connectivity/wifi, which the Wi-Fi HAL loads through
 # its vendor_hals descriptor. The driver is loaded at boot and powers the
 # function from interface up to down; it has no private commands.
-# Interface concurrency: what the driver's interface combination allows on
-# its single channel: STA + soft AP and STA + P2P.
-WIFI_HAL_INTERFACE_COMBINATIONS := {{{STA}, 1}, {{AP}, 1}}, {{{STA}, 1}, {{P2P}, 1}}
+# Interface concurrency: the driver runs its interfaces on a single
+# channel. wpa_supplicant keeps a P2P group on the channel of the station,
+# so STA + P2P run together. Nothing keeps a soft AP there (hostapd and the
+# framework pick its channel without regard to the station), so the soft AP
+# runs alone: the framework stops the station for it and restarts it after.
+WIFI_HAL_INTERFACE_COMBINATIONS := {{{STA}, 1}, {{P2P}, 1}}, {{{AP}, 1}}
+# The Android driver commands of wpa_supplicant (its MAC address for the
+# framework, the country, and the screen-off modes the driver has no need of).
+BOARD_WPA_SUPPLICANT_PRIVATE_LIB := lib_driver_cmd_p30
 else
 # Wi-Fi: CONNSYS gen4m driver. /dev/wmtWifi powers the function on and off
 # ("1"/"0") and selects the interface mode ("STA"/"AP"/"P2P").
