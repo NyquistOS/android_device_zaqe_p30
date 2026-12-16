@@ -23,5 +23,10 @@ SHA-256:
     cfc523bccbe483b2bedcc0de86808c1fd59e245de63133842c391f5532a568a8  lk.img
     45b60917062cfdc2afe1fcfd06b0c531dddbe5dc68ceeb8ce973ac7d817b8470  tee.img
 
+The firmware the boot chain loads from the same slot (`sspm`, `gz`,
+`spmfw`, `scp`, `md1img`) is MediaTek's and comes from the vendor tree
+(`proprietary-firmware.txt`, `vendor/zaqe/p30/radio`); every A/B update
+carries it too. See `BLOBS.md`.
+
 The MediaTek 6.6 kernel (`TARGET_KERNEL_VARIANT=mtk`) does not use these:
 it boots with the stock bootloaders, which its updates do not carry.

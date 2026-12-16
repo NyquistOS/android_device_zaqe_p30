@@ -60,6 +60,7 @@ module = ExtractUtilsModule(
     blob_fixups=blob_fixups,
     namespace_imports=namespace_imports,
     lib_fixups=lib_fixups,
+    add_firmware_proprietary_file=True,
 )
 
 # The MediaTek hwcomposer drives MediaTek's display driver, which only the

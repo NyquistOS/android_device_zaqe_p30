@@ -46,6 +46,25 @@ read only by MediaTek's Bluetooth library: on connac 1 chips it ignores
 every key except `VENDOR_CMD` lines, and the BSP file has those commented
 out, so the file changes nothing on MT6765.
 
+### Boot chain firmware (5 images, `proprietary-firmware.txt`)
+
+Partition images, signed with the board's MediaTek verified-boot keys,
+that the boot chain loads from the slot it boots. They are the BSP build's
+`*-verified.img` files, the same ones on slot a of the P30s in use.
+
+| Partition | Contents                                   | Loaded by               |
+|-----------|--------------------------------------------|-------------------------|
+| `sspm`    | SSPM (power management) firmware           | preloader               |
+| `gz`      | GenieZone hypervisor                       | preloader               |
+| `spmfw`   | SPM firmware                               | U-Boot, handed to BL31  |
+| `scp`     | SCP (sensor hub) firmware                  | stock LK (`mtk` kernel) |
+| `md1img`  | modem image (a stub: the P30 has no modem) | stock LK (`mtk` kernel) |
+
+The factory writes only slot a. With these in `AB_OTA_PARTITIONS` (the
+`;AB` flag), every A/B update writes them to the slot it switches to, next
+to `lk` and `tee` (`bootloader/`). Without them that slot has no SSPM image,
+the preloader cannot boot it and falls back to the other slot.
+
 ## Built from source instead of the BSP
 
 | Area           | Replacement                                                   |
