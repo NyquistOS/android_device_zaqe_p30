@@ -1,0 +1,6 @@
+# A SYSPROPS_TRANSACTION makes libutils look for its own copy in the sphal
+# namespace (/vendor/lib64/libutils.so, a same-process HAL file) to forward
+# the change to it (libutils/misc.cpp). The platform processes that load
+# same-process HALs are allowed to read them; any other one has nothing
+# there to notify, and libutils carries on without it.
+dontaudit coredomain same_process_hal_file:file read;

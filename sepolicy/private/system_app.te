@@ -1,0 +1,11 @@
+# Opening Developer options makes Settings send a SYSPROPS_TRANSACTION to
+# every service it can list (SettingsLib's SystemPropPoker). The platform
+# keeps system_app from finding some of these services and from calling
+# the processes of many more; neither is needed, so like the platform
+# does for the same pokes by atrace (atrace.te), don't log them.
+dontaudit system_app {
+  system_suspend_control_internal_service
+  system_suspend_control_service
+  tracingproxy_service
+}:service_manager find;
+dontaudit system_app domain:binder call;
