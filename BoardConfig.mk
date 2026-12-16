@@ -205,8 +205,9 @@ TARGET_VENDOR_PROP += $(DEVICE_PATH)/properties/vendor.prop
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/configs/init/fstab.mt6765
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 
-# Security patch level: matches the BSP vendor image the blobs come from.
-VENDOR_SECURITY_PATCH := 2025-06-05
+# Security patch level: the vendor image is built with the platform, so it
+# carries the platform's level, blobs included.
+VENDOR_SECURITY_PATCH = $(PLATFORM_SECURITY_PATCH)
 
 # SELinux
 include device/mediatek/sepolicy_vndr/SEPolicy.mk
