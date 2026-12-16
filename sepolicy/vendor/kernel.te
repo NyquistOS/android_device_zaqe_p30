@@ -1,0 +1,5 @@
+# cfg80211 is loaded by vendor_modprobe, so the keyring that holds the keys
+# of the wireless regulatory database carries that domain. The database
+# arrives in a kernel worker, which searches that keyring to verify its
+# signature; without this, the database is rejected at boot.
+allow kernel vendor_modprobe:key search;
