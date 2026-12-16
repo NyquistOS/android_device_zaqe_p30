@@ -22,6 +22,7 @@ Driver design and work plan: [vdec-mt6765-driver-plan.md](vdec-mt6765-driver-pla
 - **[I]** means *inferred*. It is derived from naming, data flow, sizes or
   analogy with MT8173. It must be checked with a register trace or on
   hardware.
+- **[H]** means *measured on hardware*, on a P30 running the upstream driver.
 - **[?]** means *unknown*. It needs a trace; see the trace plan at the end.
 - Register offsets are relative to the block base given in the block table.
   `X[0xNN]` means the 32-bit register at offset `0xNN` in block `X`.
@@ -98,7 +99,7 @@ All blocks sit in the VCODEC subsystem, which VDEC shares with VENC and JPGENC.
 | SMI larb1 | `0x17010000` | | DT [C] |
 | VENC | `0x17020000` | | DT, IRQ SPI 230 [C] |
 | JPGENC | `0x17030000` | | DT, IRQ SPI 232 [C] |
-| **VDEC** | `0x17040000` | 0x10000 | DT `vdec@17040000`, **IRQ SPI 233, level high** [C] |
+| **VDEC** | `0x17040000` | 0x10000 | DT `vdec@17040000`, **IRQ SPI 233, active low** [H] |
 | VLD (common bitstream engine, MPEG VLD) | `0x17040000` | 0x800 | `Vdec_Drv_H264_open` `eHalGetMMAP` [C] |
 | VLD_TOP | `0x17040800` | 0x800 | same [C] |
 | MC (motion compensation, frame buffer addresses) | `0x17041000` | 0x1000 | same [C] |
@@ -186,7 +187,12 @@ break register here [I].
 
 ### 2.3 Interrupt
 
-- Line: GIC SPI 233, level high [C, DT].
+- Line: GIC SPI 233, active low [H]. The stock DT describes it as level
+  high, as it does almost every interrupt; the BSP never relies on the
+  polarity cell. Requested as active high through the sysirq inverter,
+  the line stays asserted while the core is idle (an interrupt storm
+  with the status register reading 0) and the end of a decode is never
+  seen. Requested active low, it fires once per decoded picture.
 - Status register: `MISC[0xa4]`. Bit 16 (`0x10000`) means decode done [C,
   kernel `mtk_vcodec_intr.c`].
 - Clear sequence: `MISC[0xa4] |= 0x11`, then `MISC[0xa4] &= ~0x10` [C].
