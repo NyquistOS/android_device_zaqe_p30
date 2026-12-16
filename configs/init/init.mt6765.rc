@@ -13,6 +13,11 @@ on early-init
     # the 6.6 name, kept if no UDC has registered yet).
     setprop vendor.usb.controller ${sys.usb.controller}
 
+    # The kernel's own firmware search path, set before the modules below
+    # load: cfg80211 reads regulatory.db as it loads, the GPU and Wi-Fi
+    # drivers their firmware later. All of it is in /vendor/firmware.
+    write /sys/module/firmware_class/parameters/path /vendor/firmware
+
     # Second-stage kernel modules. First-stage init only loads the
     # vendor_ramdisk list; the GKI (system_dlkm) and vendor (vendor_dlkm)
     # lists, which include the GPU and audio drivers, are loaded here,
@@ -22,11 +27,6 @@ on early-init
     # wmtd. connectivity/wmt/wmtd.rc loads the rest once the WMT core is up.
     exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe --all=/system/lib/modules/modules.load
     exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -d /system/lib/modules --all=/vendor/lib/modules/modules.load
-
-on init
-    # Graphics: PowerVR kernel driver nodes are created by ueventd; the
-    # firmware lives in /vendor/firmware and is loaded by pvrsrvkm.
-    write /sys/module/firmware_class/parameters/path /vendor/firmware
 
 on fs
     mount_all /vendor/etc/fstab.mt6765 --early
