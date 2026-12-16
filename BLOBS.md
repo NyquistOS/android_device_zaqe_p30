@@ -46,24 +46,37 @@ read only by MediaTek's Bluetooth library: on connac 1 chips it ignores
 every key except `VENDOR_CMD` lines, and the BSP file has those commented
 out, so the file changes nothing on MT6765.
 
-### Boot chain firmware (5 images, `proprietary-firmware.txt`)
+### Boot chain firmware (6 images, `proprietary-firmware.txt`)
 
 Partition images, signed with the board's MediaTek verified-boot keys,
 that the boot chain loads from the slot it boots. They are the BSP build's
-`*-verified.img` files, the same ones on slot a of the P30s in use.
+`preloader_emmc.img` and `*-verified.img` files, the same ones on slot a
+of the P30s in use.
 
-| Partition | Contents                                   | Loaded by               |
-|-----------|--------------------------------------------|-------------------------|
-| `sspm`    | SSPM (power management) firmware           | preloader               |
-| `gz`      | GenieZone hypervisor                       | preloader               |
-| `spmfw`   | SPM firmware                               | U-Boot, handed to BL31  |
-| `scp`     | SCP (sensor hub) firmware                  | stock LK (`mtk` kernel) |
-| `md1img`  | modem image (a stub: the P30 has no modem) | stock LK (`mtk` kernel) |
+| Partition   | Contents                                   | Loaded by               |
+|-------------|--------------------------------------------|-------------------------|
+| `preloader` | preloader (eMMC boot partitions 1 and 2)   | boot ROM                |
+| `sspm`      | SSPM (power management) firmware           | preloader               |
+| `gz`        | GenieZone hypervisor                       | preloader               |
+| `spmfw`     | SPM firmware                               | U-Boot, handed to BL31  |
+| `scp`       | SCP (sensor hub) firmware                  | stock LK (`mtk` kernel) |
+| `md1img`    | modem image (a stub: the P30 has no modem) | stock LK (`mtk` kernel) |
 
 The factory writes only slot a. With these in `AB_OTA_PARTITIONS` (the
 `;AB` flag), every A/B update writes them to the slot it switches to, next
 to `lk` and `tee` (`bootloader/`). Without them that slot has no SSPM image,
 the preloader cannot boot it and falls back to the other slot.
+
+The preloader is per slot too: `preloader_a` is eMMC boot partition 1 and
+`preloader_b` boot partition 2 (`init.mt6765.rc` names them). The boot
+control HAL makes the eMMC boot from the active slot's boot partition when
+an update switches slots, and the preloader does the same (and resets) if
+it finds itself on the other one. The factory's boot
+partition 2 holds an older preloader build whose `BOOT_TAG_EMI_INFO` is
+shorter than the one BL31 reads, so BL31 cannot use the SPM firmware, the
+DVFSRC cannot start and with it the GPU. Updates write the slot's
+preloader along with the rest; update_engine lifts the kernel's write
+protection of the boot partition for it (`force_ro`, its own SELinux type).
 
 ## Built from source instead of the BSP
 

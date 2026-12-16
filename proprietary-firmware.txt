@@ -4,14 +4,19 @@
 # Source: the signed images of the MediaTek MT6765 Android 15 BSP build for
 # the P30 (k62v1_64_bsp), the ones the board's locked preloader verifies.
 #
-# The boot chain loads these from the slot it boots: the preloader loads
-# sspm and gz, U-Boot hands spmfw to BL31, and the stock LK that boots the
-# MediaTek kernel also loads scp and md1img. The factory only writes slot a, so every A/B update carries
+# The boot chain loads these from the slot it boots. The preloader itself
+# is per slot: preloader_a is eMMC boot partition 1, preloader_b boot
+# partition 2, and when the active slot is not the one it was started from
+# it switches the eMMC boot partition and resets. It then loads sspm and gz,
+# U-Boot hands spmfw to BL31, and the stock LK that boots the MediaTek
+# kernel also loads scp and md1img. The factory only writes slot a (and an
+# older preloader build to boot partition 2), so every A/B update carries
 # them: the slot an update switches to then holds the same firmware as the
 # one it came from.
 
 gz-verified.img:gz.img;AB;TRYSRCFIRST
 md1img-verified.img:md1img.img;AB;TRYSRCFIRST
+preloader_emmc.img:preloader.img;AB;TRYSRCFIRST
 scp-verified.img:scp.img;AB;TRYSRCFIRST
 spmfw-verified.img:spmfw.img;AB;TRYSRCFIRST
 sspm-verified.img:sspm.img;AB;TRYSRCFIRST

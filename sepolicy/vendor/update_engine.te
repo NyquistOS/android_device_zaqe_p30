@@ -1,0 +1,5 @@
+# The eMMC boot partitions that hold preloader_a and preloader_b are write
+# protected by the kernel (force_ro). update_engine lifts that to write the
+# preloader of the slot it updates (common/utils.cc,
+# SetBlockDeviceReadOnly()); the kernel sets it again at the next boot.
+allow update_engine sysfs_preloader_force_ro:file w_file_perms;

@@ -48,3 +48,10 @@ genfscon sysfs /devices/platform/soc/18002000.connsys/wakeup u:object_r:sysfs_wa
 # composer drives (drm_hwcomposer's SysfsBacklightController)
 genfscon sysfs /class/backlight u:object_r:sysfs_leds:s0
 genfscon sysfs /devices/platform/backlight/backlight u:object_r:sysfs_leds:s0
+
+# Write protection of the eMMC boot partitions (preloader_a, preloader_b),
+# with the MediaTek kernel and with ACK
+genfscon sysfs /devices/platform/11230000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/mmcblk0boot0/force_ro u:object_r:sysfs_preloader_force_ro:s0
+genfscon sysfs /devices/platform/11230000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/mmcblk0boot1/force_ro u:object_r:sysfs_preloader_force_ro:s0
+genfscon sysfs /devices/platform/soc/11230000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/mmcblk0boot0/force_ro u:object_r:sysfs_preloader_force_ro:s0
+genfscon sysfs /devices/platform/soc/11230000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/mmcblk0boot1/force_ro u:object_r:sysfs_preloader_force_ro:s0

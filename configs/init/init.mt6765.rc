@@ -28,6 +28,13 @@ on early-init
     exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe --all=/system/lib/modules/modules.load
     exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -d /system/lib/modules --all=/vendor/lib/modules/modules.load
 
+on init
+    # The preloader of each slot: eMMC boot partition 1 holds preloader_a,
+    # boot partition 2 preloader_b. The preloader boots from the one that
+    # matches the active slot, and A/B updates write the other one.
+    symlink /dev/block/mmcblk0boot0 /dev/block/by-name/preloader_a
+    symlink /dev/block/mmcblk0boot1 /dev/block/by-name/preloader_b
+
 on fs
     mount_all /vendor/etc/fstab.mt6765 --early
 

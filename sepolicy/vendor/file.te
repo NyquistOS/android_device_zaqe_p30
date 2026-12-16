@@ -21,3 +21,7 @@ type sysfs_audio_pmdown_time, fs_type, sysfs_type;
 
 # MSA311 accelerometer (sensors HAL)
 type sysfs_accelerometer, fs_type, sysfs_type;
+
+# Write protection of the eMMC boot partitions, which hold preloader_a and
+# preloader_b (update_engine)
+type sysfs_preloader_force_ro, fs_type, sysfs_type;

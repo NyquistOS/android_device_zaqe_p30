@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: The NyquistOS Project
+# SPDX-License-Identifier: Apache-2.0
+
+on init
+    # The preloader of each slot (see init.mt6765.rc), for updates that
+    # recovery installs (adb sideload) or flashes (fastbootd).
+    symlink /dev/block/mmcblk0boot0 /dev/block/by-name/preloader_a
+    symlink /dev/block/mmcblk0boot1 /dev/block/by-name/preloader_b
