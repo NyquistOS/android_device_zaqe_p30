@@ -487,7 +487,7 @@ entries each. Stock programs the **initial** lists. The HW then applies
 |---|---|
 | `MC[0x3dc + 4*idx]` | Reference luma IOVA. The chroma address is implicit, at the fixed per-buffer offset (§3.11). |
 | `AVCVLD[0xa8 + 4*idx]` | `PicNum` or `LongTermPicNum` in bits 18:0; bit 19 = long-term. Variants exist for frame, top and bottom. |
-| `AVCMV[...]` | POC word: `POC & 0x3ffff \| dpb_slot << 23 \| (bottom ? 1 << 22 : 0) \| (long_term ? 1 << 20 : 0) \| (top_poc <= bottom_poc ? 1 << 21 : 0)`. Frame references use two words, at `8*idx` (top) and `8*idx+4` (bottom). Field references use one. |
+| `AVCMV[...]` | POC word: `POC & 0x3ffff \| coding \| dpb_slot << 23 \| (bottom ? 1 << 22 : 0) \| (long_term ? 1 << 20 : 0) \| (top_poc <= bottom_poc ? 1 << 21 : 0)`, where `coding` says how the reference was coded: `1 << 19` field picture, `1 << 18` MBAFF frame, 0 frame (§3.8.1). Frame references use two words, at `8*idx` (top) and `8*idx+4` (bottom). Field references use one. |
 | `MC[0x564]` | Bitmask: bit `idx` set means the entry is a bottom field. |
 | UFO only | `MC[0xb38] \|= 1 << idx`, `MC[0xb48] = 1`. |
 
@@ -625,11 +625,19 @@ differences from a frame picture:
 | PicNum | `2 * FrameNumWrap + 1` for the same parity as the current field, `2 * FrameNumWrap` for the opposite one; long-term: same with LongTermFrameIdx. The stock reference struct keeps all six variants (frame/top/bottom x short/long at `+0x34/+0x30`, `+0x38/+0x28`, `+0x3c/+0x2c`). |
 | L1 co-located MV | `AVCMV[0x180 + 4i]` = MV buffer `>> 4` for a top-field reference, `+ 2/4` for a bottom-field one |
 
-The reference struct's `+0x20/+0x24` words stay unidentified [?]. B-list
-words are `(POC & 0x3ffff) + word + flags`; P-list words are `word + flags`
-with no POC term (P prediction does not use POCs). The open driver writes
-`POC & 0x3ffff` for both lists, i.e. it assumes the word is 0 [I]; the
-register trace (section 6) settles it.
+The reference struct's `+0x20/+0x24` words (top and bottom field) give how
+the reference was coded [C, `Vdec_Drv_setDecPicInfo@0x525e0`, from the frame
+buffer record at `+0x64/+0x68`]: `1 << 19` when it was a field picture,
+`1 << 18` when it was a frame of an SPS with `mb_adaptive_frame_field_flag`,
+otherwise 0. Stock adds them to the POC words of every list (`SetBRefPicListReg`,
+`SetPRefPicListReg`); the current picture's own POC registers (`SetPOC`) do
+not carry them. [H] Without them, B pictures of interlaced streams (field and
+MBAFF, spatial and temporal direct) decode with a few wrong macroblocks while
+I and P pictures are exact; with them the field, PAFF and MBAFF conformance
+streams decode bit-exact. B-list words are `(POC & 0x3ffff) + word + flags`;
+stock P-list words are `word + flags` with no POC term (P prediction does
+not use POCs). The open driver writes the POC in both, which the P lists
+ignore [H].
 
 MBAFF frames need nothing beyond `AVCVLD[0x88]` bit 19: they use the frame
 list layout (two POC words per entry, two co-located MV words) and the
@@ -637,7 +645,7 @@ frame height [C: no MBAFF-specific branch in `DecStart` or the list code].
 
 ### 3.9 One picture per start
 
-[I, strong] One `AVCVLD[0x238] = 1` decodes **all slices of the picture**. The
+[H] One `AVCVLD[0x238] = 1` decodes **all slices of the picture**. The
 evidence:
 
 - The stock driver parses only the first slice header in software.
@@ -649,7 +657,10 @@ evidence:
 - The HW therefore parses the headers of later slices itself, including
   modification and weights.
 
-To confirm on hardware: decode a multi-slice stream with one kick.
+Confirmed on hardware with the multi-slice conformance streams. The core
+takes the lists of later slices from the initial lists, so all three (P, B0,
+B1) must be programmed whatever the first slice's type: pictures that mix
+I, P and B slices (CABAST3_Sony_E, CABASTBR3_Sony_B) are otherwise wrong.
 
 ### 3.10 Completion and errors [C]
 
@@ -1205,17 +1216,17 @@ Capture procedure, on the stock ROM only, with root:
 
 What the trace must settle:
 
-1. **Multi-slice pictures.** Is there one `AVCVLD[0x238]` kick and one IRQ per
-   picture with several slices (§3.9)?
+1. **Multi-slice pictures.** Settled on hardware: one kick and one IRQ per
+   picture (§3.9).
 2. **Chroma address of references.** Confirm that only the luma address is
    programmed. Check what happens when luma and chroma are separate
    allocations (§3.11).
 3. **Unknown constants.** The meaning and per-stream variation of
    `MC[0x90]`, `MC[0x768]`, `AVCVLD[0x2c8]` and `AVCVLD[0x84]`
    bit 23. Are they constant across profiles?
-4. **Interlaced streams.** Compare the register set for field and MBAFF
-   pictures with §3.8.1, and read the reference-struct words `+0x20/+0x24`
-   that stock adds into the POC words.
+4. **Interlaced streams.** Settled: the reference-struct words `+0x20/+0x24`
+   are the reference's coding (§3.8.1), and the field, PAFF and MBAFF
+   conformance streams decode bit-exact on hardware.
 5. **Error stream.** Values of `AVCVLD[0x284]` and `AVCVLD[0x2e4]`.
 6. **Output format.** Dump one decoded frame from stock (`drvdump`/frame dump)
    to confirm byte-for-byte that the output matches MM21 detiling.
