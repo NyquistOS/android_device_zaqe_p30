@@ -258,16 +258,18 @@ cc_test {
         "tests/DacStoreTest.cpp",
         "tests/FakeDacMixer.cpp",
     ],
+    // The interface library is only in the HAL's APEX on the device: link
+    // it in, so that the test runs there as well as on the host.
     static_libs: [
         "libaudiohalp30dac",
         "libaudiohalp30store",
+        "vendor.nyquist.hardware.audio.dac-V1-ndk",
     ],
     shared_libs: [
         "libbase",
         "libbinder_ndk",
         "libjsoncpp",
         "liblog",
-        "vendor.nyquist.hardware.audio.dac-V1-ndk",
     ],
     cflags: [
         "-Wall",
@@ -294,16 +296,18 @@ cc_test {
         "tests/FakeMicMixer.cpp",
         "tests/MicServiceTest.cpp",
     ],
+    // The interface library is only in the HAL's APEX on the device: link
+    // it in, so that the test runs there as well as on the host.
     static_libs: [
         "libaudiohalp30mic",
         "libaudiohalp30store",
+        "vendor.nyquist.hardware.audio.mic-V1-ndk",
     ],
     shared_libs: [
         "libbase",
         "libbinder_ndk",
         "libjsoncpp",
         "liblog",
-        "vendor.nyquist.hardware.audio.mic-V1-ndk",
     ],
     cflags: [
         "-Wall",
