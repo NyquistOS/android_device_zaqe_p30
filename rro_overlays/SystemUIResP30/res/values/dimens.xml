@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The NyquistOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Lock icon: SystemUI sizes its view by density (a 36dp radius) but
+         insets the padlock by this padding in pixels, 48px for the ~420 dpi
+         panels it was drawn for, which leaves a 12px padlock in the 108px
+         view at 240 dpi. Scale it to this density (48px * 240 / 420) so the
+         padlock keeps its proportion of the view. -->
+    <dimen name="lock_icon_padding">27px</dimen>
+</resources>
