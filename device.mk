@@ -284,9 +284,10 @@ PRODUCT_COPY_FILES += \
 
 # USB host (OTG): on the MediaTek 6.6 kernel, the musb controller switches
 # to host mode when the AW35615 attaches as a source (or on the ID pin), and
-# the BQ25601 boost supplies VBUS. The Android Common Kernel builds musb as
-# a gadget only, without the AW35615, until its OTG step (AW35615 in
-# fusb302 with the musb role switch).
+# the BQ25601 boost supplies VBUS. The Android Common Kernel has the same
+# path (dual-role musb, its role set by the AW35615 through the fusb302
+# driver and TCPM), but host mode has not yet run there with a device
+# attached: declare it once it has.
 ifneq ($(TARGET_KERNEL_VARIANT),ack)
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.usb.host.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.host.xml

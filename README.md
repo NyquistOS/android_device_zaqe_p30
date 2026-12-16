@@ -34,8 +34,10 @@ read-only and nothing writes to it (see `BLOBS.md`).
 ## Audio
 
 The two ES9018K2M DACs (one per channel) sit on the AFE's I2S1 and are fed
-by the deep-buffer front end of the MediaTek kernel driver; a WSP6580Q
-switch isolates the outputs while the DACs power up and down. The whole
+by its deep-buffer front end: on the MediaTek kernel by MediaTek's driver,
+on the Android Common Kernel by the MT6765 AFE and machine drivers
+(`sound/soc/mediatek/mt6765`), whose card the HAL finds by its name. A
+WSP6580Q switch isolates the outputs while the DACs power up and down. The whole
 audio HAL stack ships in the `com.nyquistos.hardware.audio` APEX
 (`audio/`): the AOSP AIDL core HAL with a tinyalsa module for that path
 (plus the AOSP USB, Bluetooth and remote submix modules and the Bluetooth
@@ -47,7 +49,9 @@ audio provider), and the AOSP effect HAL with its effect libraries.
   `AudioManager#setPreferredMixerAttributes()` get the DACs at the
   content's own rate (44.1 to 192 kHz) and format (16 or 24 bits), unmixed;
   volume is then applied by the DACs' attenuators. USB DACs work the same
-  way.
+  way. With implicit bit-perfect playback, on unless the audio settings
+  turn it off, a media stream playing alone gets the same path without
+  asking.
 - The headphone jack is reported by the MT6357 ACCDET as an ALSA jack input
   device: plugging headphones, a headset or a line-out cable routes audio
   there, unplugging pauses players. With the jack empty, audio is routed to
@@ -123,7 +127,9 @@ from a stock firmware dump:
 
 ## Bring-up notes
 
-The P30 has no UART. Bring-up builds keep SELinux permissive and adb
-unauthenticated (`properties/product.prop`) so a half-booted system is
-still reachable over USB. The previous boot's kernel log is in
-`/sys/fs/pstore`.
+The P30 has no UART connector (the SoC's UART0 is described, for its test
+pads, but is no console). Builds for the Android Common Kernel keep adb
+unauthenticated and on from the first boot (`WITH_ADB_INSECURE` in
+`lineage_p30.mk`, `properties/product_ack_bringup.prop`) so a half-booted
+system is still reachable over USB; SELinux is enforcing on both kernels.
+The previous boot's kernel log is in `/sys/fs/pstore`.
