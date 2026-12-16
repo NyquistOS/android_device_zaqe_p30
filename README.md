@@ -70,10 +70,9 @@ The image declares the AOSP handheld core set (`device.mk`, Features) and,
 with their subsystem, the hardware the P30 has: a five-finger touchscreen
 (CST328), audio output and a microphone, Wi-Fi with Wi-Fi Direct and
 Passpoint, Bluetooth and Bluetooth LE, the accelerometer, USB accessory
-mode and, on the MediaTek kernel, USB host mode, OpenGL ES 3.2 with the
-AEP and Vulkan 1.3. Software features that need the hardware or kernel
-are declared too: MIDI, IPsec tunnels and their migration, KeyMint
-attest keys and verified boot.
+mode, USB host mode, OpenGL ES 3.2 with the AEP and Vulkan 1.3. Software
+features that need the hardware or kernel are declared too: MIDI, IPsec
+tunnels and their migration, KeyMint attest keys and verified boot.
 
 The P30 has no camera, location source (GNSS or network), compass, NFC,
 secure element or telephony; `features/` declares unavailable those of

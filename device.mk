@@ -288,16 +288,13 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.usb.accessory.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.accessory.xml
 
-# USB host (OTG): on the MediaTek 6.6 kernel, the musb controller switches
-# to host mode when the AW35615 attaches as a source (or on the ID pin), and
-# the BQ25601 boost supplies VBUS. The Android Common Kernel has the same
-# path (dual-role musb, its role set by the AW35615 through the fusb302
-# driver and TCPM), but host mode has not yet run there with a device
-# attached: declare it once it has.
-ifneq ($(TARGET_KERNEL_VARIANT),ack)
+# USB host (OTG): the musb controller switches to host mode when the AW35615
+# attaches as a source (on the MediaTek 6.6 kernel also on the ID pin; on the
+# Android Common Kernel through the fusb302 driver and TCPM, which set the
+# dual-role musb's role), and the BQ25601 boost supplies VBUS. The class
+# drivers for storage, HID and audio are built into either kernel.
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.usb.host.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.host.xml
-endif
 
 # Verified boot: LK verifies the AVB chain (BoardConfig.mk) and first-stage
 # init sets up dm-verity on the logical partitions from it.
