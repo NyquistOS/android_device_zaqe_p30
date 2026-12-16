@@ -37,6 +37,10 @@
     <integer name="config_mediaRouter_builtInSpeakerSuitability">2</integer>
     <bool name="config_supportSpeakerNearUltrasound">false</bool>
 
+    <!-- Turn the screen on when a charger or USB cable is plugged in or
+         removed, so the charging state can be seen. -->
+    <bool name="config_unplugTurnsOnScreen">true</bool>
+
     <!-- The panel is 480x854; keep the default rounded-corner and cutout
          values (none). -->
 </resources>
