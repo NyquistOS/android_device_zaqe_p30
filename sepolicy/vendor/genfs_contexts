@@ -36,6 +36,7 @@ genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-0022/power_supply u:ob
 genfscon sysfs /devices/platform/gpio-keys/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/10010000.keyboard/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/1000d000.pwrap/1000d000.pwrap:pmic/mt6357-rtc/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/1000d000.pwrap/1000d000.pwrap:pmic/mt6357-accdet/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/1000d000.pwrap/1000d000.pwrap:pmic/mt6357-fuel-gauge/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/1000d000.pwrap/1000d000.pwrap:pmic/mt6357-fuel-gauge/power_supply/mt6357-battery/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-006b/power_supply/bq256xx-charger/wakeup u:object_r:sysfs_wakeup:s0
