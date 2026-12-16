@@ -111,6 +111,11 @@ BOARD_KERNEL_CMDLINE += \
     ramoops.mem_type=0 \
     ramoops.ecc=0 \
     ramoops.max_reason=2
+# The GKI 8250 core sets up no ports at boot (SERIAL_8250_RUNTIME_UARTS=0)
+# and only registers itself with one: give it UART0, the devicetree's
+# serial0. Without it the UART fails to probe and holds back the sync_state
+# of its clock provider, which keeps every unused infracfg clock running.
+BOARD_KERNEL_CMDLINE += 8250.nr_uarts=1
 # ACK bring-up only, with WITH_ADB_INSECURE in lineage_p30.mk: adb without
 # authorization, enabled from the first boot.
 TARGET_PRODUCT_PROP += $(DEVICE_PATH)/properties/product_ack_bringup.prop
