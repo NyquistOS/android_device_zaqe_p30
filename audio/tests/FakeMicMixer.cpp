@@ -4,6 +4,7 @@
  */
 
 #include <algorithm>
+#include <cstring>
 
 #include "FakeMicMixer.h"
 #include "MicControls.h"
@@ -12,17 +13,32 @@ namespace aidl::android::hardware::audio::core::p30 {
 
 using namespace mic_controls;
 
-FakeMicMixer::FakeMicMixer() {
-    mInts[kGain] = {.values = {3, 3}, .min = 0, .max = kGainMaxStep};
-    mEnums[kHighPassFilter] = {.items = {std::begin(kHighPassFilters),
-                                         std::end(kHighPassFilters)},
-                               .value = "35Hz"};
-    // The driver also has the 2.7 V test setting.
-    mEnums[kBias] = {.items = {"1.7V", "1.8V", "1.9V", "2.0V", "2.1V", "2.5V", "2.6V", "2.7V"},
-                     .value = "1.9V"};
-    mEnums[kRoute] = {.items = {std::begin(kRoutes), std::end(kRoutes)}, .value = "Automatic"};
-    mEnums[kLeftAdc] = {.items = {"Off", "On"}, .value = "Off"};
-    mEnums[kRightAdc] = {.items = {"Off", "On"}, .value = "Off"};
+FakeMicMixer::FakeMicMixer(const MicControlNames& names) {
+    mInts[names.gain] = {.values = {3, 3}, .min = 0, .max = kGainMaxStep};
+    mEnums[names.highPassFilter] = {.items = {std::begin(kHighPassFilters),
+                                              std::end(kHighPassFilters)},
+                                    .value = "35Hz"};
+    // The drivers also have the 2.7 V test setting.
+    mEnums[names.bias] = {.items = {"1.7V", "1.8V", "1.9V", "2.0V", "2.1V", "2.5V", "2.6V",
+                                    "2.7V"},
+                          .value = "1.9V"};
+    if (std::strcmp(names.route, kAck.route) == 0) {
+        // The upstream codec's preamplifier muxes and microphone type.
+        const std::vector<std::string> inputs = {"None", "AIN0", "AIN1", "AIN2"};
+        mEnums[names.route] = {.items = inputs, .value = "None"};
+        mEnums[names.unusedAdc] = {.items = inputs, .value = "None"};
+        mEnums[names.adc] = {.items = {"Idle", "ACC", "DMIC", "DCC", "DCC_ECM_DIFF",
+                                       "DCC_ECM_SINGLE", "Loopback", "Sine Generator"},
+                             .value = "Idle"};
+    } else {
+        mEnums[names.route] = {.items = {"Automatic", "Onboard", "Headset"},
+                               .value = "Automatic"};
+        mEnums[names.adc] = {.items = {"Off", "On"}, .value = "Off"};
+        mEnums[names.unusedAdc] = {.items = {"Off", "On"}, .value = "Off"};
+    }
+    for (const char* route : names.uplinkRouteCtls) {
+        mInts[route] = {.values = {0}, .min = 0, .max = 1};
+    }
 }
 
 bool FakeMicMixer::getValues(const std::string& name, std::vector<long>* values) {

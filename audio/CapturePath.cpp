@@ -21,16 +21,18 @@ MicTuning unprocessedMicTuning() {
     return {.gainDb = IMic::UNPROCESSED_GAIN_DB, .highPassFilter = HighPassFilter::OFF};
 }
 
-CapturePath::CapturePath(std::shared_ptr<CardMixer> mixer, int card, int device)
-    : mMixer(std::move(mixer)), mCard(card), mDevice(device) {
+CapturePath::CapturePath(std::shared_ptr<MicControls> controls, int card, int device)
+    : mControls(std::move(controls)), mCard(card), mDevice(device) {
     std::lock_guard guard(mLock);
     LOG(INFO) << __func__ << ": capture front end is card " << mCard << " device " << mDevice;
     // Known state, also after a restart of the HAL, which may have left an
     // ADC powered up.
+    mDriverRoute = driverRouteLocked();
     std::string error;
-    if (!writeMicAdc(*mMixer, false, &error) || !writeUnusedAdcOff(*mMixer, &error) ||
-        !writeMicRoute(*mMixer, mDriverRoute, &error) ||
-        !writeMicTuning(*mMixer, mUserTuning, &error)) {
+    if (!mControls->writeAdc(false, &error) || !mControls->writeUnusedAdcOff(&error) ||
+        !mControls->writeRoute(mDriverRoute, &error) ||
+        !mControls->writeTuning(mUserTuning, &error) ||
+        !mControls->writeUplinkRoute(&error)) {
         LOG(ERROR) << __func__ << ": " << error;
     }
     mDriverTuning = mUserTuning;
@@ -41,16 +43,27 @@ MicTuning CapturePath::tuningLocked() const {
 }
 
 MicRoute CapturePath::driverRouteLocked() const {
-    // With no headset, its input has no bias and records nothing: the
-    // built-in microphone records instead, as Automatic would have it.
-    if (mRoute == MicRoute::kHeadset && !mHeadsetConnected) return MicRoute::kBuiltIn;
+    switch (mRoute) {
+        case MicRoute::kAutomatic:
+            // A driver that does not follow the jack gets the input the
+            // jack's report picks.
+            if (mControls->followsJack()) return MicRoute::kAutomatic;
+            return mHeadsetConnected ? MicRoute::kHeadset : MicRoute::kBuiltIn;
+        case MicRoute::kHeadset:
+            // With no headset, its input has no bias and records nothing:
+            // the built-in microphone records instead, as Automatic would
+            // have it.
+            return mHeadsetConnected ? MicRoute::kHeadset : MicRoute::kBuiltIn;
+        case MicRoute::kBuiltIn:
+            break;
+    }
     return mRoute;
 }
 
 bool CapturePath::applyRouteLocked(std::string* error) {
     const MicRoute route = driverRouteLocked();
     if (route == mDriverRoute) return true;
-    if (!writeMicRoute(*mMixer, route, error)) return false;
+    if (!mControls->writeRoute(route, error)) return false;
     mDriverRoute = route;
     return true;
 }
@@ -82,13 +95,13 @@ bool CapturePath::claim(Owner owner, bool preempt, MicRoute route, bool unproces
         // the bias of that input.
         bool ok = applyRouteLocked(&error);
         if (ok && tuning != mDriverTuning) {
-            ok = writeMicTuning(*mMixer, tuning, &error);
+            ok = mControls->writeTuning(tuning, &error);
             if (ok) mDriverTuning = tuning;
         }
-        if (ok) ok = writeMicAdc(*mMixer, true, &error);
+        if (ok) ok = mControls->writeAdc(true, &error);
         if (!ok) {
             LOG(ERROR) << __func__ << ": cannot set the uplink up: " << error;
-            writeMicAdc(*mMixer, false, &error);
+            mControls->writeAdc(false, &error);
             mOwner = nullptr;
             mOwnerReleased.notify_all();
             return false;
@@ -112,13 +125,13 @@ void CapturePath::release(Owner owner, const std::function<void()>& closePcm) {
         }
         if (closePcm) closePcm();
         std::string error;
-        if (!writeMicAdc(*mMixer, false, &error)) LOG(ERROR) << __func__ << ": " << error;
+        if (!mControls->writeAdc(false, &error)) LOG(ERROR) << __func__ << ": " << error;
         mOwner = nullptr;
         mSampleRate = 0;
         // Back to the user's tuning, which status() reports while idle.
         const MicTuning tuning = tuningLocked();
         if (tuning != mDriverTuning) {
-            if (writeMicTuning(*mMixer, tuning, &error)) {
+            if (mControls->writeTuning(tuning, &error)) {
                 mDriverTuning = tuning;
             } else {
                 LOG(ERROR) << __func__ << ": " << error;
@@ -148,7 +161,7 @@ void CapturePath::setUnprocessed(Owner owner, bool unprocessed) {
         const MicTuning tuning = tuningLocked();
         std::string error;
         if (tuning != mDriverTuning) {
-            if (writeMicTuning(*mMixer, tuning, &error)) {
+            if (mControls->writeTuning(tuning, &error)) {
                 mDriverTuning = tuning;
             } else {
                 LOG(ERROR) << __func__ << ": " << error;
@@ -164,14 +177,14 @@ bool CapturePath::setUserTuning(const MicTuning& tuning, std::string* error) {
     mUserTuning = tuning;
     const MicTuning effective = tuningLocked();
     if (effective == mDriverTuning) return true;
-    if (writeMicTuning(*mMixer, effective, error)) {
+    if (mControls->writeTuning(effective, error)) {
         mDriverTuning = effective;
         return true;
     }
     // Leave the driver as it was, not half-way.
     mUserTuning = previous;
     std::string restoreError;
-    if (!writeMicTuning(*mMixer, mDriverTuning, &restoreError)) {
+    if (!mControls->writeTuning(mDriverTuning, &restoreError)) {
         LOG(ERROR) << __func__ << ": cannot restore the tuning: " << restoreError;
     }
     return false;

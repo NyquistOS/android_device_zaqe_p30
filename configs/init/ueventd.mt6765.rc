@@ -37,9 +37,12 @@ firmware_directories /vendor/firmware/
 /sys/devices/platform/soc/18000000.wifi factory_data 0200 system system
 
 # Audio: the power-down delay of the DAI links that play through the
-# ES9018K2M DACs, the user's idle power-down delay set by the audio HAL.
+# ES9018K2M DACs, the user's idle power-down delay set by the audio HAL;
+# the MediaTek kernel's links, then the Android Common Kernel's.
 /sys/devices/platform/11220000.audio/DEEP_BUFFER_DL_OUTPUT pmdown_time 0664 system audio
 /sys/devices/platform/11220000.audio/I2S0DL1OUTPUT         pmdown_time 0664 system audio
+/sys/devices/platform/sound/DL1_FE                          pmdown_time 0664 system audio
+/sys/devices/platform/sound/I2S1_BE                         pmdown_time 0664 system audio
 
 # Sensors: the MSA311 accelerometer (I2C1, 0x62), with the BSP kernel and
 # with ACK, which has the SoC's devices under /soc. The sensors HAL sets its

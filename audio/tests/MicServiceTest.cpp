@@ -31,6 +31,10 @@ namespace {
 
 using namespace mic_controls;
 
+constexpr const char* kGain = kMtk.gain;
+constexpr const char* kHighPassFilter = kMtk.highPassFilter;
+constexpr const char* kBias = kMtk.bias;
+
 class CountingCallback final : public BnMicCallback {
   public:
     ndk::ScopedAStatus onChanged() override {
@@ -51,12 +55,19 @@ class MicServiceTest : public ::testing::Test {
   protected:
     void SetUp() override {
         storePath = std::string(dir.path) + "/mic.json";
-        mixer = std::make_shared<FakeMicMixer>();
-        path = std::make_shared<CapturePath>(mixer, 0, 1);
+        restart();
+    }
+
+    // A new driver model, controls and path, as after a reboot.
+    void restart() {
+        mixer = std::make_shared<FakeMicMixer>(kMtk);
+        controls = std::make_shared<MicControls>(mixer, kMtk);
+        path = std::make_shared<CapturePath>(controls, 0, 1);
     }
 
     std::shared_ptr<MicService> start() {
-        auto service = ndk::SharedRefBase::make<MicService>(mixer, path, MicStore(storePath));
+        auto service =
+                ndk::SharedRefBase::make<MicService>(controls, path, MicStore(storePath));
         service->start();
         return service;
     }
@@ -64,6 +75,7 @@ class MicServiceTest : public ::testing::Test {
     TemporaryDir dir;
     std::string storePath;
     std::shared_ptr<FakeMicMixer> mixer;
+    std::shared_ptr<MicControls> controls;
     std::shared_ptr<CapturePath> path;
     const int stream = 0;
 };
@@ -88,8 +100,7 @@ TEST_F(MicServiceTest, AppliesAndStoresSettings) {
     EXPECT_EQ(mixer->item(kBias), "2.5V");
 
     // A restarted HAL applies them again.
-    mixer = std::make_shared<FakeMicMixer>();
-    path = std::make_shared<CapturePath>(mixer, 0, 1);
+    restart();
     service = start();
     ASSERT_TRUE(service->getSettings(&result).isOk());
     EXPECT_EQ(result, customSettings());

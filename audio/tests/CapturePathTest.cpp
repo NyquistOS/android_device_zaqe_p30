@@ -23,14 +23,21 @@ namespace {
 using namespace mic_controls;
 using Strings = std::vector<std::string>;
 
+// The MediaTek kernel's controls; CapturePathAckTest has the other kernel's.
+constexpr const char* kGain = kMtk.gain;
+constexpr const char* kHighPassFilter = kMtk.highPassFilter;
+constexpr const char* kRoute = kMtk.route;
+constexpr const char* kLeftAdc = kMtk.adc;
+constexpr const char* kRightAdc = kMtk.unusedAdc;
+
 class CapturePathTest : public ::testing::Test {
   protected:
     void SetUp() override {
-        mixer = std::make_shared<FakeMicMixer>();
+        mixer = std::make_shared<FakeMicMixer>(kMtk);
         // A HAL that died while recording left the ADC up.
         mixer->force(kLeftAdc, "On");
         mixer->force(kRoute, "Headset");
-        path = std::make_unique<CapturePath>(mixer, 0, 1);
+        path = std::make_unique<CapturePath>(std::make_shared<MicControls>(mixer, kMtk), 0, 1);
         path->setListener([this] { ++notifications; });
         mixer->clearChanges();
     }
@@ -220,6 +227,80 @@ TEST_F(CapturePathTest, MuteIsReportedAndNotified) {
     EXPECT_EQ(notifications, before + 1);
     path->setMicMute(true);
     EXPECT_EQ(notifications, before + 1);
+}
+
+// The Android Common Kernel's drivers: DAPM powers the ADC with the stream
+// once "Mic Type Mux" connects it, and the codec does not follow the
+// jack, so the HAL picks the input of Automatic recordings.
+class CapturePathAckTest : public ::testing::Test {
+  protected:
+    void SetUp() override {
+        mixer = std::make_shared<FakeMicMixer>(kAck);
+        // A HAL that died while recording left the ADC connected.
+        mixer->force(kAck.adc, "ACC");
+        mixer->force(kAck.route, "AIN1");
+        path = std::make_unique<CapturePath>(std::make_shared<MicControls>(mixer, kAck), 0, 2);
+        mixer->clearChanges();
+    }
+
+    std::shared_ptr<FakeMicMixer> mixer;
+    std::unique_ptr<CapturePath> path;
+    const int a = 0;
+};
+
+TEST_F(CapturePathAckTest, StartsIdleWithTheUplinkRouted) {
+    EXPECT_EQ(mixer->item(kAck.adc), "Idle");
+    EXPECT_EQ(mixer->item(kAck.unusedAdc), "None");
+    EXPECT_EQ(mixer->item(kAck.route), "AIN0");
+    EXPECT_EQ(mixer->values(kAck.gain), (std::vector<long>{3, 3}));
+    EXPECT_EQ(mixer->item(kAck.highPassFilter), "35Hz");
+    for (const char* route : kAck.uplinkRouteCtls) {
+        EXPECT_EQ(mixer->values(route), (std::vector<long>{1})) << route;
+    }
+}
+
+TEST_F(CapturePathAckTest, RoutesBeforeConnectingTheAdc) {
+    path->setHeadsetConnected(true);
+    ASSERT_TRUE(path->claim(&a, false, MicRoute::kHeadset, false, 48000));
+    EXPECT_EQ(mixer->changes(), (Strings{"PGA L Mux=AIN1", "Mic Type Mux=ACC"}));
+    std::string adcWhileClosing;
+    path->release(&a, [&] { adcWhileClosing = mixer->item(kAck.adc); });
+    EXPECT_EQ(adcWhileClosing, "ACC");
+    EXPECT_EQ(mixer->item(kAck.adc), "Idle");
+}
+
+TEST_F(CapturePathAckTest, AutomaticFollowsTheJackInTheHal) {
+    ASSERT_TRUE(path->claim(&a, false, MicRoute::kAutomatic, false, 48000));
+    EXPECT_EQ(mixer->item(kAck.route), "AIN0");
+    EXPECT_EQ(path->status().input, MicRoute::kBuiltIn);
+    path->setHeadsetConnected(true);
+    EXPECT_EQ(mixer->item(kAck.route), "AIN1");
+    EXPECT_EQ(path->status().input, MicRoute::kHeadset);
+    path->setHeadsetConnected(false);
+    EXPECT_EQ(mixer->item(kAck.route), "AIN0");
+    EXPECT_EQ(path->status().input, MicRoute::kBuiltIn);
+}
+
+TEST_F(CapturePathAckTest, AutomaticPicksTheHeadsetPluggedBeforeTheClaim) {
+    path->setHeadsetConnected(true);
+    ASSERT_TRUE(path->claim(&a, false, MicRoute::kAutomatic, false, 48000));
+    EXPECT_EQ(mixer->item(kAck.route), "AIN1");
+    EXPECT_EQ(mixer->item(kAck.adc), "ACC");
+}
+
+TEST_F(CapturePathAckTest, AHeadsetRouteWithoutAHeadsetRecordsTheBuiltInMicrophone) {
+    ASSERT_TRUE(path->claim(&a, false, MicRoute::kHeadset, false, 48000));
+    EXPECT_EQ(mixer->item(kAck.route), "AIN0");
+    EXPECT_EQ(path->status().input, MicRoute::kBuiltIn);
+}
+
+TEST_F(CapturePathAckTest, TuningGoesToTheUpstreamControls) {
+    std::string error;
+    ASSERT_TRUE(path->setUserTuning({.gainDb = 24, .highPassFilter = HighPassFilter::HZ_75},
+                                    &error))
+            << error;
+    EXPECT_EQ(mixer->values(kAck.gain), (std::vector<long>{4, 4}));
+    EXPECT_EQ(mixer->item(kAck.highPassFilter), "75Hz");
 }
 
 }  // namespace

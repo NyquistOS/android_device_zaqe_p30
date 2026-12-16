@@ -20,16 +20,11 @@ namespace aidl::android::hardware::audio::core::p30 {
 
 namespace {
 
-constexpr char kPcmStreamName[] = "Deep_Buffer_PLayback";
-
-// The fallback matches the dai_link order of the P30 kernel.
-constexpr int kDefaultDevice = 8;
-
 // Controls of the card. The DAC controls are the ES9018K2M component's, with
 // its "DAC" prefix, per channel ("Left", "Right"). The others (filters,
 // DPLL, master trim, THD compensation, balance) are the user's settings,
-// which DacService writes through reconfigure().
-constexpr char kI2s1Ctl[] = "Audio_I2S1_Setting";
+// which DacService writes through reconfigure(). The I2S pins' mux and the
+// front end's routing are the card layout's (SoundCard.h).
 constexpr char kVolumeRampRateCtl[] = "DAC Volume Ramp Rate";
 constexpr const char* kMuteCtls[2] = {"DAC Left Digital Playback Switch",
                                       "DAC Right Digital Playback Switch"};
@@ -85,8 +80,10 @@ DacPath::~DacPath() {
 void DacPath::resolveLocked() {
     if (mResolved) return;
     mResolved = true;
-    mCard = findSoundCard();
-    mDevice = findSoundPcm(mCard, kPcmStreamName, false /*capture*/, kDefaultDevice);
+    const SoundCard& soundCard = findSoundCard();
+    const SoundCardLayout& layout = *soundCard.layout;
+    mCard = soundCard.card;
+    mDevice = findSoundPcm(mCard, layout.dacStream, false /*capture*/, layout.dacFallbackDevice);
     LOG(INFO) << __func__ << ": DAC front end is card " << mCard << " device " << mDevice;
     mMixer = mixer_open(mCard);
     if (mMixer == nullptr) {
@@ -94,21 +91,26 @@ void DacPath::resolveLocked() {
                    << ", the DAC stays muted";
         return;
     }
-    mControls.i2s1 = getCtl(mMixer, kI2s1Ctl);
+    if (layout.i2sPinsCtl != nullptr) mControls.i2sPins = getCtl(mMixer, layout.i2sPinsCtl);
+    // The front end's route to the DACs' I2S engine: DAPM powers the path
+    // from the stream on it.
+    for (const std::string& route : layout.dacRouteCtls) {
+        setAllValues(getCtl(mMixer, route.c_str()), 1);
+    }
     mControls.volumeRampRate = getCtl(mMixer, kVolumeRampRateCtl);
     for (int i = 0; i < 2; ++i) {
         mControls.mute[i] = getCtl(mMixer, kMuteCtls[i]);
         mControls.volume[i] = getCtl(mMixer, kVolumeCtls[i]);
     }
     // Known state, also after a restart of the HAL: DACs muted at 0 dB,
-    // the I2S1 pins released. The controls' state is unknown: write all of
-    // them. (The front end always runs from the audio PLL: the kernel has
-    // no clock switch for it.)
+    // the I2S pins released where the HAL muxes them. The controls' state
+    // is unknown: write all of them. (The front end always runs from the
+    // audio PLL: the kernel has no clock switch for it.)
     mDacMuted = {false, false};
     mDacStep = {-1, -1};
     mMuted = true;
     setVolumeLocked(1.0f, 1.0f);
-    setI2s1Locked(false);
+    setI2sPinsLocked(false);
 }
 
 alsa::DeviceProfile DacPath::getDeviceProfile() {
@@ -145,7 +147,7 @@ bool DacPath::claim(Owner owner, bool preempt, uint32_t sampleRate, float left, 
     mSampleRate = sampleRate;
     setMutedLocked(true);
     setVolumeLocked(left, right);
-    setI2s1Locked(true);
+    setI2sPinsLocked(true);
     return true;
 }
 
@@ -169,7 +171,7 @@ void DacPath::release(Owner owner, const std::function<void()>& closePcm) {
         const std::chrono::microseconds ramp = muteRampTimeLocked();
         setMutedLocked(true);
         std::this_thread::sleep_for(ramp);
-        setI2s1Locked(false);
+        setI2sPinsLocked(false);
         // Closed before a waiting claim() returns: the front end and the
         // audio PLL are free when the next owner opens the PCM.
         if (closePcm) closePcm();
@@ -262,10 +264,10 @@ std::chrono::microseconds DacPath::muteRampTimeLocked() {
                                                kMaxMuteRamp);
 }
 
-void DacPath::setI2s1Locked(bool on) {
-    // Only the pin mux: DAPM powers the DACs and the output switch, from the
-    // stream on the link and the jack.
-    setEnum(mControls.i2s1, on ? "On" : "Off");
+void DacPath::setI2sPinsLocked(bool on) {
+    // Only the pin mux, where the card has one: DAPM powers the DACs and the
+    // output switch, from the stream on the link and the jack.
+    setEnum(mControls.i2sPins, on ? "On" : "Off");
 }
 
 }  // namespace aidl::android::hardware::audio::core::p30

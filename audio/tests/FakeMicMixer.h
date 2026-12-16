@@ -13,15 +13,17 @@
 #include <vector>
 
 #include "CardMixer.h"
+#include "MicControlNames.h"
 
 namespace aidl::android::hardware::audio::core::p30 {
 
-// A model of the uplink's controls of the mt6357 and AFE drivers, with
-// their items, ranges and reset values ("PGA Capture Volume" at step 3,
-// "UL HPF" at 35 Hz, "Mic Bias 0 Voltage" at 1.9 V from the dts).
+// A model of the uplink's controls of one kernel's mt6357 and AFE drivers
+// (mic_controls::kMtk or kAck), with their items, ranges and reset values
+// (the gain at step 3, "UL HPF" at 35 Hz, "Mic Bias 0 Voltage" at 1.9 V
+// from the dts, the ADC and its route off).
 class FakeMicMixer final : public CardMixer {
   public:
-    FakeMicMixer();
+    explicit FakeMicMixer(const MicControlNames& names = mic_controls::kMtk);
 
     bool getValues(const std::string& name, std::vector<long>* values) override;
     bool setValues(const std::string& name, const std::vector<long>& values) override;

@@ -43,9 +43,9 @@ MicInput inputOf(const CapturePath::Status& status) {
 
 }  // namespace
 
-MicService::MicService(std::shared_ptr<CardMixer> mixer, std::shared_ptr<CapturePath> capturePath,
-                       MicStore store)
-    : mMixer(std::move(mixer)),
+MicService::MicService(std::shared_ptr<MicControls> controls,
+                       std::shared_ptr<CapturePath> capturePath, MicStore store)
+    : mControls(std::move(controls)),
       mCapturePath(std::move(capturePath)),
       mStore(std::move(store)),
       mDeathRecipient(AIBinder_DeathRecipient_new(&MicService::onCallbackDied)) {
@@ -85,10 +85,10 @@ void MicService::applyPendingLocked() {
 bool MicService::applyLocked(const MicSettings& current, const MicSettings& target,
                              std::string* error) {
     if (!mCapturePath->setUserTuning(tuningOf(target), error)) return false;
-    if (!writeMicBias(*mMixer, target.builtInMicBias, error)) {
+    if (!mControls->writeBias(target.builtInMicBias, error)) {
         std::string restoreError;
         if (!mCapturePath->setUserTuning(tuningOf(current), &restoreError) ||
-            !writeMicBias(*mMixer, current.builtInMicBias, &restoreError)) {
+            !mControls->writeBias(current.builtInMicBias, &restoreError)) {
             LOG(ERROR) << __func__ << ": cannot restore the settings: " << restoreError;
         }
         return false;
@@ -142,14 +142,14 @@ ndk::ScopedAStatus MicService::getStatus(MicStatus* result) {
     status.muted = path.muted;
     MicTuning tuning;
     std::string error;
-    if (readMicTuning(*mMixer, &tuning, &error)) {
+    if (mControls->readTuning(&tuning, &error)) {
         status.gainDb = tuning.gainDb;
         status.highPassFilter = tuning.highPassFilter;
     } else {
         LOG(ERROR) << __func__ << ": " << error;
     }
     MicBiasVoltage bias;
-    if (readMicBias(*mMixer, &bias, &error)) {
+    if (mControls->readBias(&bias, &error)) {
         status.builtInMicBias = bias;
     } else {
         LOG(ERROR) << __func__ << ": " << error;

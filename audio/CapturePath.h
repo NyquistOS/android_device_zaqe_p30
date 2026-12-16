@@ -15,7 +15,6 @@
 
 #include <android-base/thread_annotations.h>
 
-#include "CardMixer.h"
 #include "MicControls.h"
 
 namespace aidl::android::hardware::audio::core::p30 {
@@ -27,8 +26,8 @@ namespace aidl::android::hardware::audio::core::p30 {
 // stream that records. A stream claims the uplink before opening the PCM
 // and closes the PCM as it releases it:
 //
-//   claim:   "Mic Select" set for the stream's device, the gain and filter
-//            for its source, the left ADC powered up
+//   claim:   the left preamplifier's input set for the stream's device,
+//            the gain and filter for its source, the left ADC powered up
 //   (the owner opens and prepares the PCM and reads)
 //   release: the owner's PCM closed -> the ADC powered down -> the uplink
 //            free for the next owner
@@ -60,10 +59,10 @@ class CapturePath {
     // (20 ms).
     static constexpr std::chrono::milliseconds kYieldTimeout{1000};
 
-    // Puts the uplink in its idle state: both ADCs off, "Mic Select" on
-    // Automatic, the default gain and filter.
-    // 'card' and 'device' are the capture front end's PCM.
-    CapturePath(std::shared_ptr<CardMixer> mixer, int card, int device);
+    // Puts the uplink in its idle state: both ADCs off, the input on
+    // Automatic, the default gain and filter, the uplink routed to the
+    // front end. 'card' and 'device' are the capture front end's PCM.
+    CapturePath(std::shared_ptr<MicControls> controls, int card, int device);
     CapturePath(const CapturePath&) = delete;
     CapturePath& operator=(const CapturePath&) = delete;
 
@@ -110,13 +109,13 @@ class CapturePath {
 
   private:
     MicTuning tuningLocked() const REQUIRES(mLock);
-    // What "Mic Select" takes for the owner's route.
+    // What the input control takes for the owner's route.
     MicRoute driverRouteLocked() const REQUIRES(mLock);
     // Writes the route if it differs from what the driver holds.
     bool applyRouteLocked(std::string* error) REQUIRES(mLock);
     void notify();
 
-    const std::shared_ptr<CardMixer> mMixer;
+    const std::shared_ptr<MicControls> mControls;
     const int mCard;
     const int mDevice;
     std::atomic<bool> mMicMuted = false;

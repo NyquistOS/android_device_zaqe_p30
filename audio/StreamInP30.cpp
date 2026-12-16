@@ -33,7 +33,7 @@ constexpr int kReadRetries = 2;
 // stream records silence before it tries again.
 constexpr int64_t kReopenDelayNs = 1'000'000'000;
 
-// What "Mic Select" takes for the stream's devices.
+// The input of the uplink for the stream's devices.
 MicRoute routeOf(const std::vector<AudioDevice>& devices) {
     for (const AudioDevice& device : devices) {
         if (device.type.type == AudioDeviceType::IN_MICROPHONE &&

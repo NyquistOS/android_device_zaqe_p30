@@ -113,7 +113,7 @@ class DacPath {
 
   private:
     struct Controls {
-        struct mixer_ctl* i2s1 = nullptr;
+        struct mixer_ctl* i2sPins = nullptr;
         struct mixer_ctl* volumeRampRate = nullptr;
         struct mixer_ctl* mute[2] = {};
         struct mixer_ctl* volume[2] = {};
@@ -126,7 +126,7 @@ class DacPath {
     // ask for.
     void applyLocked() REQUIRES(mLock);
     std::chrono::microseconds muteRampTimeLocked() REQUIRES(mLock);
-    void setI2s1Locked(bool on) REQUIRES(mLock);
+    void setI2sPinsLocked(bool on) REQUIRES(mLock);
 
     // Serialises claimers, so that a stream waiting for the owner to yield
     // cannot be overtaken by another one.

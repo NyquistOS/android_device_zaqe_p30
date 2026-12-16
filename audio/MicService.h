@@ -13,7 +13,7 @@
 #include <android-base/thread_annotations.h>
 
 #include "CapturePath.h"
-#include "CardMixer.h"
+#include "MicControls.h"
 #include "MicStore.h"
 
 namespace aidl::android::hardware::audio::core::p30 {
@@ -24,7 +24,7 @@ namespace aidl::android::hardware::audio::core::p30 {
 // kept: the NyquistOS audio settings apply it to the framework's routing.
 class MicService final : public ::aidl::vendor::nyquist::hardware::audio::mic::BnMic {
   public:
-    MicService(std::shared_ptr<CardMixer> mixer, std::shared_ptr<CapturePath> capturePath,
+    MicService(std::shared_ptr<MicControls> controls, std::shared_ptr<CapturePath> capturePath,
                MicStore store);
     ~MicService() override;
 
@@ -61,7 +61,7 @@ class MicService final : public ::aidl::vendor::nyquist::hardware::audio::mic::B
     static void onCallbackDied(void* cookie);
     void removeDeadCallbacks();
 
-    const std::shared_ptr<CardMixer> mMixer;
+    const std::shared_ptr<MicControls> mControls;
     const std::shared_ptr<CapturePath> mCapturePath;
     const MicStore mStore;
 

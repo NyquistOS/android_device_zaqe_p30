@@ -4,6 +4,7 @@
  */
 
 #include <iterator>
+#include <utility>
 #include <vector>
 
 #include "MicControls.h"
@@ -22,15 +23,20 @@ bool fail(std::string* error, const char* control, const std::string& what) {
     return false;
 }
 
+bool writeText(CardMixer& mixer, const char* control, const char* item, std::string* error) {
+    if (item == nullptr) return fail(error, control, "no item for the setting");
+    if (!mixer.setEnum(control, item)) {
+        return fail(error, control, std::string("cannot set \"") + item + "\"");
+    }
+    return true;
+}
+
 template <typename E, size_t N>
 bool writeItem(CardMixer& mixer, const char* control, const char* const (&items)[N], E value,
                std::string* error) {
     const auto index = static_cast<size_t>(value);
     if (index >= N) return fail(error, control, "no item for " + std::to_string(index));
-    if (!mixer.setEnum(control, items[index])) {
-        return fail(error, control, std::string("cannot set \"") + items[index] + "\"");
-    }
-    return true;
+    return writeText(mixer, control, items[index], error);
 }
 
 template <typename E, size_t N>
@@ -49,46 +55,64 @@ bool readItem(CardMixer& mixer, const char* control, const char* const (&items)[
 
 }  // namespace
 
-bool writeMicTuning(CardMixer& mixer, const MicTuning& tuning, std::string* error) {
+MicControls::MicControls(std::shared_ptr<CardMixer> mixer, const MicControlNames& names)
+    : mMixer(std::move(mixer)), mNames(names) {}
+
+bool MicControls::writeTuning(const MicTuning& tuning, std::string* error) {
     if (tuning.gainDb < 0 || tuning.gainDb % kGainStepDb != 0 ||
         tuning.gainDb / kGainStepDb > kGainMaxStep) {
-        return fail(error, kGain, "no step for " + std::to_string(tuning.gainDb) + " dB");
+        return fail(error, mNames.gain, "no step for " + std::to_string(tuning.gainDb) + " dB");
     }
     const long step = tuning.gainDb / kGainStepDb;
-    if (!mixer.setValues(kGain, {step, step})) {
-        return fail(error, kGain, "cannot set step " + std::to_string(step));
+    if (!mMixer->setValues(mNames.gain, {step, step})) {
+        return fail(error, mNames.gain, "cannot set step " + std::to_string(step));
     }
-    return writeItem(mixer, kHighPassFilter, kHighPassFilters, tuning.highPassFilter, error);
+    return writeItem(*mMixer, mNames.highPassFilter, kHighPassFilters, tuning.highPassFilter,
+                     error);
 }
 
-bool readMicTuning(CardMixer& mixer, MicTuning* tuning, std::string* error) {
+bool MicControls::readTuning(MicTuning* tuning, std::string* error) {
     std::vector<long> steps;
-    if (!mixer.getValues(kGain, &steps) || steps.empty()) return fail(error, kGain, "cannot read");
+    if (!mMixer->getValues(mNames.gain, &steps) || steps.empty()) {
+        return fail(error, mNames.gain, "cannot read");
+    }
     if (steps[0] < 0 || steps[0] > kGainMaxStep) {
-        return fail(error, kGain, "step " + std::to_string(steps[0]) + " out of range");
+        return fail(error, mNames.gain, "step " + std::to_string(steps[0]) + " out of range");
     }
     tuning->gainDb = static_cast<int>(steps[0]) * kGainStepDb;
-    return readItem(mixer, kHighPassFilter, kHighPassFilters, &tuning->highPassFilter, error);
+    return readItem(*mMixer, mNames.highPassFilter, kHighPassFilters, &tuning->highPassFilter,
+                    error);
 }
 
-bool writeMicRoute(CardMixer& mixer, MicRoute route, std::string* error) {
-    return writeItem(mixer, kRoute, kRoutes, route, error);
+bool MicControls::writeRoute(MicRoute route, std::string* error) {
+    const auto index = static_cast<size_t>(route);
+    if (index >= mNames.routeItems.size()) {
+        return fail(error, mNames.route, "no item for " + std::to_string(index));
+    }
+    return writeText(*mMixer, mNames.route, mNames.routeItems[index], error);
 }
 
-bool writeMicAdc(CardMixer& mixer, bool on, std::string* error) {
-    return writeItem(mixer, kLeftAdc, kSwitch, on ? 1 : 0, error);
+bool MicControls::writeAdc(bool on, std::string* error) {
+    return writeText(*mMixer, mNames.adc, mNames.adcItems[on ? 1 : 0], error);
 }
 
-bool writeUnusedAdcOff(CardMixer& mixer, std::string* error) {
-    return writeItem(mixer, kRightAdc, kSwitch, 0, error);
+bool MicControls::writeUnusedAdcOff(std::string* error) {
+    return writeText(*mMixer, mNames.unusedAdc, mNames.unusedAdcOff, error);
 }
 
-bool writeMicBias(CardMixer& mixer, MicBiasVoltage voltage, std::string* error) {
-    return writeItem(mixer, kBias, kBiases, voltage, error);
+bool MicControls::writeUplinkRoute(std::string* error) {
+    for (const char* control : mNames.uplinkRouteCtls) {
+        if (!mMixer->setValues(control, {1})) return fail(error, control, "cannot turn on");
+    }
+    return true;
 }
 
-bool readMicBias(CardMixer& mixer, MicBiasVoltage* voltage, std::string* error) {
-    return readItem(mixer, kBias, kBiases, voltage, error);
+bool MicControls::writeBias(MicBiasVoltage voltage, std::string* error) {
+    return writeItem(*mMixer, mNames.bias, kBiases, voltage, error);
+}
+
+bool MicControls::readBias(MicBiasVoltage* voltage, std::string* error) {
+    return readItem(*mMixer, mNames.bias, kBiases, voltage, error);
 }
 
 }  // namespace aidl::android::hardware::audio::core::p30

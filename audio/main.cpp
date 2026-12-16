@@ -38,11 +38,13 @@ using aidl::android::hardware::audio::core::p30::CapturePath;
 using aidl::android::hardware::audio::core::p30::DacPath;
 using aidl::android::hardware::audio::core::p30::DacService;
 using aidl::android::hardware::audio::core::p30::DacStore;
+using aidl::android::hardware::audio::core::p30::findSoundCard;
 using aidl::android::hardware::audio::core::p30::findSoundPcm;
-using aidl::android::hardware::audio::core::p30::i2s1PowerDownDelayFiles;
+using aidl::android::hardware::audio::core::p30::MicControls;
 using aidl::android::hardware::audio::core::p30::MicService;
 using aidl::android::hardware::audio::core::p30::MicStore;
 using aidl::android::hardware::audio::core::p30::ModuleP30;
+using aidl::android::hardware::audio::core::p30::SoundCardLayout;
 using aidl::android::hardware::audio::core::p30::SysfsPowerDownDelay;
 using aidl::android::hardware::audio::core::p30::TinyAlsaCardMixer;
 
@@ -53,11 +55,6 @@ namespace {
 constexpr char kDacStorePath[] = "/data/vendor/audio_dac/dac.json";
 // Where MicService keeps the user's microphone settings.
 constexpr char kMicStorePath[] = "/data/vendor/audio_mic/mic.json";
-
-// The capture front end: the VUL memif, fed by the MT6357's uplink
-// (dai_link "MultiMedia2", the second of the card).
-constexpr char kCaptureStreamName[] = "MultiMedia1_Capture";
-constexpr int kDefaultCaptureDevice = 1;
 
 template <typename Service>
 void addService(const std::shared_ptr<Service>& service) {
@@ -124,7 +121,7 @@ int main() {
     auto dacPath = std::make_shared<DacPath>();
     auto dac = ndk::SharedRefBase::make<DacService>(
             std::make_shared<TinyAlsaCardMixer>(dacPath->getDeviceProfile().card),
-            std::make_shared<SysfsPowerDownDelay>(i2s1PowerDownDelayFiles()),
+            std::make_shared<SysfsPowerDownDelay>(findSoundCard().layout->dacPowerDownDelayFiles),
             DacStore(kDacStorePath),
             [dacPath](const std::function<void()>& change) { dacPath->reconfigure(change); });
     dac->start();
@@ -134,11 +131,14 @@ int main() {
     // and the user's settings of the microphones, applied before any
     // stream can start.
     const int card = dacPath->getDeviceProfile().card;
-    auto micMixer = std::make_shared<TinyAlsaCardMixer>(card);
+    const SoundCardLayout& layout = *findSoundCard().layout;
+    auto micControls =
+            std::make_shared<MicControls>(std::make_shared<TinyAlsaCardMixer>(card), *layout.mic);
     auto capturePath = std::make_shared<CapturePath>(
-            micMixer, card,
-            findSoundPcm(card, kCaptureStreamName, true /*capture*/, kDefaultCaptureDevice));
-    auto mic = ndk::SharedRefBase::make<MicService>(micMixer, capturePath,
+            micControls, card,
+            findSoundPcm(card, layout.captureStream, true /*capture*/,
+                         layout.captureFallbackDevice));
+    auto mic = ndk::SharedRefBase::make<MicService>(micControls, capturePath,
                                                     MicStore(kMicStorePath));
     mic->start();
     addService(mic);
