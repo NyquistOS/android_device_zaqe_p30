@@ -111,11 +111,6 @@ BOARD_KERNEL_CMDLINE += \
     ramoops.mem_type=0 \
     ramoops.ecc=0 \
     ramoops.max_reason=2
-# ACK bring-up only; remove once the Android Common Kernel boots. The device
-# has no UART, so keep SELinux permissive until its policy is complete for
-# this kernel and its logs are reachable over adb. MediaTek kernel builds
-# stay enforcing.
-BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
 # ACK bring-up only, with WITH_ADB_INSECURE in lineage_p30.mk: adb without
 # authorization, enabled from the first boot.
 TARGET_PRODUCT_PROP += $(DEVICE_PATH)/properties/product_ack_bringup.prop
