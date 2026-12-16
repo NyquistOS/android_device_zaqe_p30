@@ -792,9 +792,14 @@ picture's values [I].
 - Reads: `HEVLD[4*n]` (n = 1..31) shifts n bits and returns the 32-bit peek
   from before the shift; `HEVLD[0]` peeks. `HEVLD[0x98]` = ue(v),
   `HEVLD[0x9c]` = se(v). Emulation prevention is removed by the HW [I].
-- `HEVLD[0x84]` bits 13..8: bit position. byte_alignment() is done as
-  `rem = bits 10..8; if (rem) shift 8 - rem` [C, `H265_HAL_TrailingBits`];
-  stock does nothing when already aligned [?, mirrored by the open driver].
+- `HEVLD[0x84]` bits 13..8: bit position. Stock does byte_alignment() as
+  `rem = bits 10..8; if (rem) shift 8 - rem` [C, `H265_HAL_TrailingBits`],
+  which does nothing when the header already ends on a byte boundary.
+  byte_alignment() always starts with a one bit, though, so it is then a
+  whole byte. The open driver shifts `8 - rem` bits in every case: shifting
+  nothing made the core start the slice data a byte early and stop at the
+  last CTB with an error, in a fifth of the JCT-VC conformance streams
+  [hardware].
 - `HEVLD[0x88]` bit 8 pulsed = reset the bit counter, done at the start of
   the slice header [C, `ResetBitsCount`].
 - Start-code search: `HEVLD[0x84] |= 0x10`, `HEVLD[0x94] = 0x100`, poll
@@ -950,16 +955,19 @@ overrides, slice header extensions, up to 1080p on this SoC.
 Rejected: bit depth > 8, chroma formats other than 4:2:0, separate colour
 planes (`-EOPNOTSUPP`); more than 31 capture buffers.
 
-To validate on hardware:
+Tested on hardware through the Codec2 V4L2 component with the JCT-VC
+HEVC_V1 conformance suite: all 129 Main streams within the limits of the
+core decode bit-exact (MD5 of every frame), which covers the aligned-down
+shifter start and HW start-code search (§4.3), `HEVLD[0xc8]` (§4.5), widths
+that are not multiples of 64, the MM21 layout and reference addresses, and
+multi-slice, tiles, WPP, long-term, weighted and scaling list streams. The
+other 18 are Main 10 (10), larger than 8704 macroblocks (PICSIZE_A..D), or
+2560x1600 (AMP_A/B, TUSIZE_A); the driver rejects them.
 
-- the aligned-down shifter start plus HW start-code search (§4.3);
-- byte_alignment() handling when the header ends byte-aligned (§4.3);
-- `HEVLD[0xc8]` bits 13:8 (§4.5);
-- `MC[0x22c]` vs `MC[0x980]` with widths that are not multiples of 64;
-- MM21 output layout and the reference chroma addresses;
-- multi-slice, tiles, WPP, long-term and weighted conformance streams
-  (e.g. JCT-VC conformance), compared bit-exact with stock CRCs
-  (`MISC[0x0c..0x24]`).
+The terminator bytes are written after vb2 synced the OUTPUT buffer for the
+device, and DMA-BUF clients such as Codec2 map it cached, so they need a
+sync of their own (`mt6765_vdec_bs_append()`): without it the core can see
+stale bytes after the access unit.
 
 ## 5. MPEG-4 / H.263, MPEG-2, VC-1 (survey only)
 
@@ -1114,8 +1122,12 @@ the same input [C]: `ctx+0x24f` set means "first field, decode another".
    | Picture | Output | Other slot | `MC[0x18]` |
    | --- | --- | --- | --- |
    | I | slot t | = output | not written |
-   | P | slot t | forward ref | 1 |
+   | P | slot t | forward ref | 1 - t |
    | B | B slot | slot 0 = forward, slot 1 = backward | 0 |
+
+   `MC[0x18]` is the slot of the forward reference [hardware]. The emulated
+   traces only had t = 0, where it is 1; with 1 for t = 1 too, P pictures
+   predicted from the picture being written and came out black.
 
    `t` alternates after every I/P picture **and** after every I/P field.
    - For the second field of a P frame, the other slot holds the forward
@@ -1149,7 +1161,8 @@ the same input [C]: `ctx+0x24f` set means "first field, decode another".
   field), slices only.
 - Picks the first slice start code and appends `00 00 01 b7` in the padding
   so that the core stops [I].
-- Keeps the stock slot alternation and the stock second-field P rule. It
+- Keeps the stock slot alternation and the stock second-field P rule, and
+  writes the forward slot to `MC[0x18]`. It
   finds the second field by tracking the held capture buffer (same buffer
   index and timestamp, opposite parity), not from top_field_first.
 - Uses the V4L2 forward/backward timestamps otherwise. A missing reference
@@ -1173,15 +1186,22 @@ use no coefficient escapes with |level| > 127, no MB stuffing and no
 full-pel vectors, which is not generally true. Supporting MPEG-1 needs a
 uAPI flag.
 
-**Needs hardware checks:**
+**Tested on hardware** through the Codec2 V4L2 component: progressive CIF
+and 1080p and interlaced 576i streams (frame pictures with field DCT and
+field prediction, I/P/B, I/P only) decode with every frame within the IDCT
+accuracy MPEG-2 allows of FFmpeg's output (largest error 3, 66.8 dB or
+better), after H.264 and HEVC decoding on the same core. That covers the
+terminator, the guard range and the slot alternation. 1080p decodes at 30
+frames per second into ByteBuffers, the detiling copy included.
 
-- The terminator.
-- Interlaced field pairs, including P second fields after both I and P
-  first fields.
-- The guard range.
-- Missing-reference behaviour.
-- Whether register state left by AVC decoding (`MC[0x5e4]`, `MC[0x768]`,
-  `VLD_TOP` masks) disturbs MPEG-2. Stock does not reset it either.
+The units of an MPEG-2 stream have to reach the core whole: a zero byte
+before a start code may hold the last bits of a slice's final macroblock,
+and with it dropped the core reads them from the next start code, misses
+it, and decodes the next slice wrongly.
+
+**Still untested:** field pictures (pairs, P second fields after I and P
+first fields), which no available encoder produces, and missing-reference
+behaviour.
 
 ## 6. Trace plan (stock firmware)
 
