@@ -210,7 +210,12 @@ PRODUCT_SOONG_NAMESPACES += \
 PRODUCT_PACKAGES += \
     android.hardware.media.c2-service-v4l2
 
+# The V4L2 service and media.swcodec serve the AIDL Codec2 HAL only. The
+# framework uses the AIDL HAL only when this says so; otherwise it looks for
+# HIDL services, finds none, and only the software codecs it loads
+# in-process remain.
 PRODUCT_VENDOR_PROPERTIES += \
+    media.c2.hal.selection=aidl \
     ro.vendor.v4l2_codec2.decoder.supported.h264=true \
     ro.vendor.v4l2_codec2.decoder.supported.hevc=true \
     ro.vendor.v4l2_codec2.decoder.supported.mpeg2=true
