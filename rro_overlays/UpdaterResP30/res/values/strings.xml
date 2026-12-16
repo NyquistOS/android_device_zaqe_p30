@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The NyquistOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- NyquistOS builds are published in NyquistOS/OTA: a JSON list of
+         the builds of each device and release type, and the OTA packages
+         as assets of its GitHub releases. -->
+    <string name="updater_server_url" translatable="false">https://raw.githubusercontent.com/NyquistOS/OTA/main/{device}/{type}.json</string>
+    <string name="header_download_url" translatable="false">github.com/NyquistOS/OTA</string>
+    <string name="menu_changelog_url" translatable="false">https://github.com/NyquistOS/OTA/blob/main/<xliff:g id="device_name">%1$s</xliff:g>/CHANGELOG.md</string>
+    <string name="blocked_update_info_url" translatable="false">https://github.com/NyquistOS/OTA/blob/main/<xliff:g id="device_name">%1$s</xliff:g>/README.md</string>
+    <string name="report_issue_url" translatable="false">https://github.com/NyquistOS/android_device_zaqe_p30/issues</string>
+</resources>

@@ -251,7 +251,8 @@ PRODUCT_ENFORCE_RRO_TARGETS := *
 PRODUCT_PACKAGES += \
     FrameworksResP30 \
     FrameworksResP30Product \
-    SystemUIResP30
+    SystemUIResP30 \
+    UpdaterResP30
 
 # Power: AOSP reference HAL.
 PRODUCT_PACKAGES += \
