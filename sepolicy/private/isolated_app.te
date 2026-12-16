@@ -1,0 +1,5 @@
+# The content capture manager of an app's isolated process looks the service
+# up and runs without it when the lookup fails. Isolated processes must not
+# reach it (b/17487348, a neverallow in isolated_app_all.te), so the expected
+# denial is not logged.
+dontaudit isolated_app content_capture_service:service_manager find;
