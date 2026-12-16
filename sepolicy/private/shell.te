@@ -2,3 +2,6 @@
 set_prop(shell, nyquist_dsd_prop)
 # setprop of implicit bit-perfect playback from adb shell.
 set_prop(shell, nyquist_bitperfect_prop)
+# The platform lets the shell read the files of /proc/asound (cards, pcm)
+# but not search the directory they are in.
+allow shell proc_asound:dir search;

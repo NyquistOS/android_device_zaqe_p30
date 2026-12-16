@@ -62,6 +62,14 @@ PRODUCT_PACKAGES += \
     framework_compatibility_matrix.nyquist.audio.dac.xml \
     framework_compatibility_matrix.nyquist.audio.mic.xml
 
+# The tinyalsa tools, in userdebug and eng builds, to bring up and check the
+# sound card's paths from a shell
+PRODUCT_PACKAGES_DEBUG += \
+    tinycap \
+    tinymix \
+    tinypcminfo \
+    tinyplay
+
 $(call inherit-product, hardware/interfaces/audio/aidl/default/audio_effects.mk)
 
 PRODUCT_COPY_FILES += \
