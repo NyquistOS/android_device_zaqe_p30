@@ -38,6 +38,14 @@ AB_OTA_PARTITIONS := \
     vendor_boot \
     vendor_dlkm
 
+# The bootloaders that boot the Android Common Kernel, from bootloader/ (see
+# AndroidBoard.mk). The MediaTek kernel keeps the stock ones.
+ifeq ($(TARGET_KERNEL_VARIANT),ack)
+AB_OTA_PARTITIONS += \
+    lk \
+    tee
+endif
+
 # Architecture
 TARGET_ARCH := arm64
 TARGET_ARCH_VARIANT := armv8-a
