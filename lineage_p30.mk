@@ -27,6 +27,11 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base.mk)
 # Virtual A/B with compression, as the BSP firmware used.
 $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/vabc_features.mk)
 
+# The generic ramdisk of init_boot: first-stage init, and the snapuserd that
+# serves the compressed snapshots on the first boot after an update
+# (vabc_features.mk leaves it out of the vendor ramdisk).
+$(call inherit-product, $(SRC_TARGET_DIR)/product/generic_ramdisk.mk)
+
 # Device
 $(call inherit-product, device/zaqe/p30/device.mk)
 

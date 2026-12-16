@@ -3,3 +3,11 @@
 # arrives in a kernel worker, which searches that keyring to verify its
 # signature; without this, the database is rejected at boot.
 allow kernel vendor_modprobe:key search;
+
+# The first boot after a Virtual A/B update: once the policy is loaded,
+# init, still in this domain and before enforcement, relabels the devices
+# it made for the snapshots and reads the update's state to relaunch
+# snapuserd. AOSP allows this for the generic labels (kernel.te); here
+# by-name/super is super_block_device.
+allow kernel super_block_device:lnk_file relabelto;
+allow kernel ota_metadata_file:file r_file_perms;
