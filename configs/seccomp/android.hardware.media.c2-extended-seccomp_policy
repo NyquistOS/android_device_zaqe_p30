@@ -5,3 +5,17 @@
 # the V4L2 device poller wakes its poll() with an eventfd.
 eventfd2: 1
 fcntl: 1
+# Allocating graphic buffers connects to the PowerVR services. On
+# debuggable builds, PVRSRVConnect() then opens a Unix socket server in the
+# process for HWPerf resource captures, unless the process is one of the
+# stock media.codec ones.
+socket: arg0 == AF_UNIX
+setsockopt: 1
+bind: 1
+listen: 1
+# The rest of what the crash dump handler needs to write a tombstone
+# (crash_dump.arm64.policy; the default policy has the others).
+getppid: 1
+recvfrom: 1
+sysinfo: 1
+uname: 1
