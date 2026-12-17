@@ -1,0 +1,33 @@
+# fastboot-info for lineage_p30: what "fastboot update" flashes from the
+# factory images (img.zip), in order.
+version 1
+
+# The boot chain of the slot, flashed from the bootloader: U-Boot and BL31
+# (bootloader/), then the firmware they load (vendor/zaqe/p30/radio). The
+# preloader of the slot is not flashed: it is the one that started this
+# bootloader, and A/B updates write the other slot's (see BLOBS.md).
+flash lk
+flash tee
+flash gz
+flash md1img
+flash scp
+flash spmfw
+flash sspm
+
+# Android
+flash boot
+flash init_boot
+flash dtbo
+flash vendor_boot
+flash --apply-vbmeta vbmeta
+flash vbmeta_system
+flash vbmeta_vendor
+reboot fastboot
+update-super
+flash product
+flash system
+flash system_dlkm
+flash vendor
+flash vendor_dlkm
+if-wipe erase userdata
+if-wipe erase metadata

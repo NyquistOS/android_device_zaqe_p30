@@ -78,6 +78,12 @@ DVFSRC cannot start and with it the GPU. Updates write the slot's
 preloader along with the rest; update_engine lifts the kernel's write
 protection of the boot partition for it (`force_ro`, its own SELinux type).
 
+The factory images (`img.zip`) flash the firmware too: `fastboot update`
+writes it to the slot it flashes, before Android
+(`configs/fastboot/fastboot-info-*.txt`). It leaves the preloader: the
+slot's is the one that started the bootloader doing the flashing, and an
+A/B update writes the other slot's.
+
 ## Built from source instead of the BSP
 
 | Area           | Replacement                                                   |

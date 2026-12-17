@@ -46,6 +46,10 @@ AB_OTA_PARTITIONS += \
     tee
 endif
 
+# What "fastboot update" flashes from the factory images: the default list and
+# the boot chain firmware of the slot.
+TARGET_BOARD_FASTBOOT_INFO_FILE := $(DEVICE_PATH)/configs/fastboot/fastboot-info-$(TARGET_KERNEL_VARIANT).txt
+
 # Architecture
 TARGET_ARCH := arm64
 TARGET_ARCH_VARIANT := armv8-a
