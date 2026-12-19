@@ -8,15 +8,14 @@
 # is per slot: preloader_a is eMMC boot partition 1, preloader_b boot
 # partition 2, and when the active slot is not the one it was started from
 # it switches the eMMC boot partition and resets. It then loads sspm and gz,
-# U-Boot hands spmfw to BL31, and the stock LK that boots the MediaTek
-# kernel also loads scp and md1img. The factory only writes slot a (and an
-# older preloader build to boot partition 2), so every A/B update carries
-# them: the slot an update switches to then holds the same firmware as the
-# one it came from.
+# and U-Boot hands spmfw to BL31. The SCP firmware and the modem image of the
+# BSP are not used: the P30 has no modem and does not run its SCP, and the
+# partition layout (partitions/layout.txt) has no place for them. The
+# factory only writes slot a (and an older preloader build to boot partition
+# 2), so every A/B update carries them: the slot an update switches to then
+# holds the same firmware as the one it came from.
 
 gz-verified.img:gz.img;AB;TRYSRCFIRST
-md1img-verified.img:md1img.img;AB;TRYSRCFIRST
 preloader_emmc.img:preloader.img;AB;TRYSRCFIRST
-scp-verified.img:scp.img;AB;TRYSRCFIRST
 spmfw-verified.img:spmfw.img;AB;TRYSRCFIRST
 sspm-verified.img:sspm.img;AB;TRYSRCFIRST

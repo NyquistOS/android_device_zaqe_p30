@@ -1,0 +1,64 @@
+# SPDX-FileCopyrightText: The NyquistOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+# The eMMC user area of the ZAQE P30, in order: <name> <size in MiB>. Every
+# partition starts on a 1 MiB boundary; "-" fills the rest of the disk.
+# mkgpt.py turns this into the GPT image that "fastboot flash gpt" writes.
+# The preloaders are not here: they are in the eMMC boot partitions (boot0 is
+# preloader_a, boot1 preloader_b).
+#
+# The stock (signed) MediaTek preloader finds these by name:
+#   boot_para  its DRAM calibration cache, from offset 0
+#   para       the A/B boot control at 2048 (it takes "para" only while no
+#              "misc" exists) and the CPU voltage calibration (Picachu) at
+#              0x40000; the BCB at 0 is U-Boot's and Android's
+#   expdb      its log store, the last 2 MiB
+#   seccfg     the lock state
+#   lk_*, tee_*, sspm_*, gz_*  the firmware it loads; a missing one stops
+#              the boot
+# U-Boot loads spmfw_* and reads the serial number from proinfo. Android uses
+# the rest (fstab.mt6765, storageproxyd.rc, connectivity/nvram).
+#
+# para must stay the second partition: sepolicy/vendor/file_contexts labels
+# it misc_block_device by its node, mmcblk0p2.
+
+boot_para                    1
+para                         1
+expdb                        4
+seccfg                       1
+proinfo                      3
+nvram                       64
+nvdata                      64
+frp                          1
+metadata                    64
+secure_storage_persist       8
+secure_storage_persist_mac   1
+
+lk_a                         4
+tee_a                       16
+sspm_a                       2
+gz_a                         8
+spmfw_a                      1
+boot_a                      64
+init_boot_a                  8
+vendor_boot_a               64
+dtbo_a                       8
+vbmeta_a                     1
+vbmeta_system_a              1
+vbmeta_vendor_a              1
+
+lk_b                         4
+tee_b                       16
+sspm_b                       2
+gz_b                         8
+spmfw_b                      1
+boot_b                      64
+init_boot_b                  8
+vendor_boot_b               64
+dtbo_b                       8
+vbmeta_b                     1
+vbmeta_system_b              1
+vbmeta_vendor_b              1
+
+super                     6144
+userdata                     -

@@ -9,8 +9,6 @@ version 1
 flash lk
 flash tee
 flash gz
-flash md1img
-flash scp
 flash spmfw
 flash sspm
 
