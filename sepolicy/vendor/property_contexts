@@ -9,3 +9,7 @@ vendor.product.pvr.debug_level      u:object_r:vendor_mtk_gpu_prop:s0 exact stri
 # Whether SurfaceFlinger may hand virtual displays to the composer (unset: no;
 # drm_hwcomposer offers no virtual displays unless configured to)
 vendor.display.vds_allow_hwc        u:object_r:vendor_display_prop:s0 exact bool
+
+# Trusty secure storage readiness, set by storageproxyd. The prefix match
+# covers both ro.vendor.trusty.storage.fs_ready and .fs_ready_rw.
+ro.vendor.trusty.storage.fs_ready   u:object_r:vendor_trusty_storage_prop:s0

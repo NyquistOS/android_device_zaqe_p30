@@ -17,6 +17,22 @@
 # Audio: microphone settings of IMic
 /data/vendor/audio_mic(/.*)?                                         u:object_r:vendor_audio_mic_data_file:s0
 
+# Trusty KeyMint and Gatekeeper HAL services. The generic keymint-service /
+# gatekeeper-service file_contexts entries are full-path matches that do not
+# cover these suffixed binary names, so they are labeled explicitly into the
+# default HAL domains (which already hold tee_device access).
+/vendor/bin/hw/android\.hardware\.security\.keymint-service\.rust\.trusty    u:object_r:hal_keymint_default_exec:s0
+/vendor/bin/hw/android\.hardware\.gatekeeper-service\.trusty                 u:object_r:hal_gatekeeper_default_exec:s0
+
+# Trusty file-backed secure storage: storageproxyd (tee domain) keeps the
+# Storage TA's /data files here ("0", persist/nsp, superblockmac/td). The
+# tee domain already has create perms on tee_data_file.
+/data/vendor/ss(/.*)?                                                u:object_r:tee_data_file:s0
+
+# and the raw partitions it maps the tamper-detect persistent filesystem
+# (persist/0) and its super block MAC (superblockmac/tdp) to
+/dev/block/by-name/secure_storage_persist(_mac)?                     u:object_r:secure_storage_block_device:s0
+
 # Same-process HAL: MediaTek's picture quality and MML libraries, loaded by
 # libdpframework (through libgpu_aux) into every graphics client, and the
 # AEABI shim of the 32-bit graphics libraries

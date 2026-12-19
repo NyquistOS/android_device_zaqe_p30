@@ -142,12 +142,18 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     p30_excluded_core_hardware.xml
 
-# Gatekeeper / KeyMint: software implementations (no TEE in use). The
-# KeyMint APEX declares the keystore feature itself; the Rust KeyMint TA
-# also has the ATTEST_KEY key purpose.
+# Gatekeeper / KeyMint / secure storage, backed by Trusty (BL32) over the
+# Trusty IPC device /dev/trusty-ipc-dev0 (trusty-ipc.ko). The KeyMint HAL is
+# the Rust KeyMint TA client (IKeyMintDevice v5 with ATTEST_KEY, ISecureClock,
+# ISharedSecret, IRemotelyProvisionedComponent); it pulls in the keystore
+# feature xml through its own `required`. storageproxyd backs the Storage TA
+# with files under /data/vendor/ss and, for the filesystem KeyMint needs
+# before /data, the secure_storage_persist partitions (this build has no RPMB;
+# see the storageproxyd init rc and the Trusty project zaqe-p30.mk).
 PRODUCT_PACKAGES += \
-    com.android.hardware.gatekeeper.nonsecure \
-    com.android.hardware.keymint.rust_nonsecure
+    android.hardware.gatekeeper-service.trusty \
+    android.hardware.security.keymint-service.rust.trusty \
+    storageproxyd
 
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.keystore.app_attest_key.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.keystore.app_attest_key.xml
@@ -179,6 +185,7 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/init/fstab.mt6765:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.mt6765 \
     $(LOCAL_PATH)/configs/init/fstab.mt6765:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/fstab.mt6765 \
     $(LOCAL_PATH)/configs/init/android.hardware.graphics.allocator-service.p30.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.graphics.allocator-service.p30.rc \
+    $(LOCAL_PATH)/configs/init/storageproxyd.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/storageproxyd.rc \
     $(LOCAL_PATH)/configs/init/init.mt6765.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.mt6765.rc \
     $(LOCAL_PATH)/configs/init/init.recovery.mt6765.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.mt6765.rc \
     $(LOCAL_PATH)/configs/init/ueventd.mt6765.rc:$(TARGET_COPY_OUT_VENDOR)/etc/ueventd.rc

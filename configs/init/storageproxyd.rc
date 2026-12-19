@@ -1,0 +1,46 @@
+# storageproxyd: the normal-world proxy for the Trusty (BL32) Storage TA,
+# reached over the Trusty IPC device (trusty-ipc.ko).
+#
+# There is no replay-protected block: the eMMC RPMB authentication key was
+# rotated away by the one-time bootloader unlock and cannot be recovered, so
+# the Storage TA is built with STORAGE_HAS_RPMB=false (see the Trusty project
+# zaqe-p30.mk) and -r is omitted. Every filesystem is file-backed;
+# confidentiality and integrity stay bound to the hardware device key, and the
+# superblock MACs the TA would otherwise keep in RPMB are kept by the P30
+# file_super_block_mac device in superblockmac/.
+#
+# Two filesystems are kept:
+# - tamper-detect persistent (TDP), persist/0, with its MAC superblockmac/tdp.
+#   KeyMint (secure deletion, attestation data) and the apploader keep their
+#   data there (SECURE_STORAGE_USE_TDP). vold needs KeyMint before /data is
+#   mounted, so both files are mapped to dedicated raw partitions, which
+#   survive a factory reset like TDP data must. The mappings take effect
+#   without /data (-g, no symlink in the data root).
+# - tamper-detect (TD), "0", with its MAC superblockmac/td, and the non-secure
+#   persistent file persist/nsp, under /data/vendor/ss (Gatekeeper and other
+#   TAs).
+#
+# storageproxyd starts with the other early HALs (class early_hal, at
+# late-fs, before userdata is mounted), so the Storage TA brings up TDP at
+# once and TD as soon as storageproxyd reconnects with the data root in place:
+# post-fs-data creates it and restarts storageproxyd.
+
+on post-fs-data
+    # The data root and the parents of its files: persist/ for persist/nsp,
+    # superblockmac/ for superblockmac/td. storageproxyd itself creates only
+    # alternate/.
+    mkdir /data/vendor/ss 0770 root system
+    mkdir /data/vendor/ss/persist 0770 root system
+    mkdir /data/vendor/ss/superblockmac 0770 root system
+    restorecon_recursive /data/vendor/ss
+    restart storageproxyd
+
+service storageproxyd /vendor/bin/storageproxyd \
+        -d ${ro.hardware.trusty_ipc_dev:-/dev/trusty-ipc-dev0} \
+        -p /data/vendor/ss \
+        -g persist/0:/dev/block/by-name/secure_storage_persist \
+        -g superblockmac/tdp:/dev/block/by-name/secure_storage_persist_mac
+    class early_hal
+    user system
+    group system
+    task_profiles MaxPerformance

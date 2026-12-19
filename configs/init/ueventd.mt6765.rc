@@ -20,6 +20,11 @@ firmware_directories /vendor/firmware/
 /dev/video*                 0660   system     media
 /dev/media*                 0660   system     media
 
+# Trusty IPC device (trusty-ipc.ko), the transport to the BL32 TAs. Owned by
+# system with group drmrpc so the KeyMint (nobody:drmrpc), Gatekeeper (system)
+# and storageproxyd (system) clients can open it.
+/dev/trusty-ipc-dev0        0660   system     drmrpc
+
 # Connectivity (CONNSYS): WMT core, Wi-Fi power/mode control, Bluetooth HCI.
 # /dev/wmtWifi goes to wifi only after connsys_nvram has handed the factory
 # record to the driver (connectivity/nvram/connsys_nvram.rc).
@@ -60,3 +65,8 @@ firmware_directories /vendor/firmware/
 # Raw factory backup of the Wi-Fi/Bluetooth data (connectivity/nvram):
 # read-only for the system group, written by no one.
 /dev/block/by-name/nvram    0640   root       system
+
+# Trusty secure storage partitions (configs/init/storageproxyd.rc), for
+# storageproxyd only
+/dev/block/by-name/secure_storage_persist      0600   system     system
+/dev/block/by-name/secure_storage_persist_mac  0600   system     system
