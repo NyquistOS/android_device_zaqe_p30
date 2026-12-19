@@ -220,6 +220,9 @@ TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 # Security patch level: the vendor image is built with the platform, so it
 # carries the platform's level, blobs included.
 VENDOR_SECURITY_PATCH = $(PLATFORM_SECURITY_PATCH)
+# The kernel is built with the platform too. The bootloader hands this level,
+# from the boot image's AVB properties, to KeyMint as the boot patch level.
+BOOT_SECURITY_PATCH = $(PLATFORM_SECURITY_PATCH)
 
 # SELinux
 include device/mediatek/sepolicy_vndr/SEPolicy.mk
