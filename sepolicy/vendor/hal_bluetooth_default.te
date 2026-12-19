@@ -1,10 +1,4 @@
-# android.hardware.bluetooth-service.p30 over /dev/stpbt
-allow hal_bluetooth_default stpbt_device:chr_file rw_file_perms;
-
-# Factory address and radio settings (connsys_nvram).
-get_prop(hal_bluetooth_default, vendor_connsys_nvram_prop)
-
-# AOSP HAL (ACK): unblocks the controller through rfkill and opens it with
-# an HCI user channel, which needs CAP_NET_ADMIN.
+# AOSP HAL: unblocks the controller through rfkill and opens it with an HCI
+# user channel, which needs CAP_NET_ADMIN.
 allow hal_bluetooth_default rfkill_device:chr_file rw_file_perms;
 allow hal_bluetooth_default self:capability net_admin;

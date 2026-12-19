@@ -1,12 +1,10 @@
 # Bootloaders for the ZAQE P30
 
 The images the stock MT6765 preloader loads from the `lk` and `tee`
-partitions when the device runs the Android Common Kernel
-(`TARGET_KERNEL_VARIANT=ack`). They are in `AB_OTA_PARTITIONS` for that
-variant: an A/B update writes them to the inactive slot with the rest of the
-system, so the slot it switches to has bootloaders that match its kernel.
-`fastboot update` writes them from the factory images too
-(`configs/fastboot/fastboot-info-ack.txt`).
+partitions. They are in `AB_OTA_PARTITIONS`: an A/B update writes them to
+the inactive slot with the rest of the system, so the slot it switches to
+has bootloaders that match its kernel. `fastboot update` writes them from
+the factory images too (`configs/fastboot/fastboot-info.txt`).
 
 | File     | Contents                                                       |
 |----------|----------------------------------------------------------------|
@@ -26,10 +24,6 @@ SHA-256:
     45b60917062cfdc2afe1fcfd06b0c531dddbe5dc68ceeb8ce973ac7d817b8470  tee.img
 
 The preloader of each slot and the firmware the boot chain loads from
-the same slot (`sspm`, `gz`, `spmfw`, `scp`, `md1img`) are MediaTek's and
-come from the vendor tree (`proprietary-firmware.txt`,
-`vendor/zaqe/p30/radio`); every A/B update carries them too. See
-`BLOBS.md`.
-
-The MediaTek 6.6 kernel (`TARGET_KERNEL_VARIANT=mtk`) does not use these:
-it boots with the stock bootloaders, which its updates do not carry.
+the same slot (`sspm`, `gz`, `spmfw`) are MediaTek's and come from the
+vendor tree (`proprietary-firmware.txt`, `vendor/zaqe/p30/radio`); every
+A/B update carries them too. See `BLOBS.md`.

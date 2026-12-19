@@ -4,13 +4,11 @@
 import /vendor/etc/init/hw/init.mt6765.usb.rc
 
 on early-init
-    # USB device controller. Its name depends on the kernel: "musb-hdrc" on
-    # the MediaTek 6.6 kernel, "musb-hdrc.<n>.auto" on the Android Common
-    # Kernel, whose musb glue numbers the device automatically. init sets
-    # sys.usb.controller from /sys/class/udc before the first trigger; hand
-    # it to init.mt6765.usb.rc, which sets sys.usb.controller from
-    # vendor.usb.controller on boot and in charger mode (vendor.prop holds
-    # the 6.6 name, kept if no UDC has registered yet).
+    # USB device controller: "musb-hdrc.<n>.auto", which the musb glue
+    # numbers automatically. init sets sys.usb.controller from
+    # /sys/class/udc before the first trigger; hand it to
+    # init.mt6765.usb.rc, which sets sys.usb.controller from
+    # vendor.usb.controller on boot and in charger mode.
     setprop vendor.usb.controller ${sys.usb.controller}
 
     # The kernel's own firmware search path, set before the modules below
@@ -21,10 +19,8 @@ on early-init
     # Second-stage kernel modules. First-stage init only loads the
     # vendor_ramdisk list; the GKI (system_dlkm) and vendor (vendor_dlkm)
     # lists, which include the GPU and audio drivers, are loaded here,
-    # before any HAL starts. Of the CONNSYS modules only bt_drv_connac1x
-    # (and through it wmt_drv) is in these lists; loading them registers
-    # the drivers, while the CONNSYS hardware is only brought up later by
-    # wmtd. connectivity/wmt/wmtd.rc loads the rest once the WMT core is up.
+    # before any HAL starts. The CONNSYS drivers in them bring the
+    # subsystem up themselves (connectivity/connsys.rc).
     exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe --all=/system/lib/modules/modules.load
     exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -d /system/lib/modules --all=/vendor/lib/modules/modules.load
 
@@ -51,11 +47,6 @@ on post-fs-data
     mkdir /data/vendor/audio_dac 0770 audioserver audio
     # and of the user's microphone settings (IMic)
     mkdir /data/vendor/audio_mic 0770 audioserver audio
-
-on boot
-    # Backlight (disp_pwm via mtk_leds)
-    chown system system /sys/class/leds/lcd-backlight/brightness
-    chmod 0664 /sys/class/leds/lcd-backlight/brightness
 
 # adb from early boot on debuggable builds. With sys.usb.configfs=2 the
 # gadget is the gadget HAL's, which binds it when system_server's USB

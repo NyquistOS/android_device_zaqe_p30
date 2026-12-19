@@ -81,17 +81,10 @@ PRODUCT_COPY_FILES += \
     frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml \
     frameworks/av/services/audiopolicy/config/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml
 
-# Bluetooth. MediaTek kernel: open HCI HAL over /dev/stpbt
-# (connectivity/bluetooth). Android Common Kernel: the controller is an HCI
-# device of the kernel (btmtkconnsys), which the AOSP HAL opens through an
-# HCI user channel.
-ifeq ($(TARGET_KERNEL_VARIANT),ack)
+# Bluetooth: the controller is an HCI device of the kernel (btmtkconnsys),
+# which the AOSP HAL opens through an HCI user channel.
 PRODUCT_PACKAGES += \
     android.hardware.bluetooth-service.default
-else
-PRODUCT_PACKAGES += \
-    android.hardware.bluetooth-service.p30
-endif
 
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.bluetooth_le.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth_le.xml
@@ -110,19 +103,14 @@ PRODUCT_PACKAGES += \
 PRODUCT_VENDOR_PROPERTIES += \
     config.disable_cameraservice=true
 
-# Connectivity: factory Wi-Fi/Bluetooth data loader (connectivity/nvram),
-# and, with the MediaTek kernel, the open CONNSYS (WMT) bring-up daemon
-# (connectivity/wmt). The Android Common Kernel's CONNSYS drivers bring the
-# subsystem up themselves (connectivity/connsys.ack.rc).
+# Connectivity: factory Wi-Fi/Bluetooth data loader (connectivity/nvram).
+# The kernel's CONNSYS drivers bring the subsystem up themselves
+# (connectivity/connsys.rc).
 PRODUCT_PACKAGES += \
     connsys_nvram
-ifeq ($(TARGET_KERNEL_VARIANT),ack)
+
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/connectivity/connsys.ack.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/connsys.rc
-else
-PRODUCT_PACKAGES += \
-    wmtd
-endif
+    $(LOCAL_PATH)/connectivity/connsys.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/connsys.rc
 
 # Fastbootd
 PRODUCT_PACKAGES += \
@@ -190,21 +178,15 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/init/init.recovery.mt6765.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.mt6765.rc \
     $(LOCAL_PATH)/configs/init/ueventd.mt6765.rc:$(TARGET_COPY_OUT_VENDOR)/etc/ueventd.rc
 
-# Composer. The MediaTek kernel's display driver is MediaTek's own, which only
-# the MediaTek hwcomposer (vendor blobs) drives. On the Android Common Kernel
-# the display is the upstream mediatek-drm KMS driver, which drm_hwcomposer
-# drives, with buffer layouts from the PowerVR mapper's standard metadata and
-# the fds of MediaTek's PowerVR buffer handles (composer/).
-ifeq ($(TARGET_KERNEL_VARIANT),ack)
+# Composer: the display is the upstream mediatek-drm KMS driver, which
+# drm_hwcomposer drives, with buffer layouts from the PowerVR mapper's
+# standard metadata and the fds of MediaTek's PowerVR buffer handles
+# (composer/).
 PRODUCT_PACKAGES += \
     android.hardware.composer.hwc3-service.p30
-else
-PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/configs/init/android.hardware.graphics.composer-service.p30.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.graphics.composer-service.p30.rc
-endif
 
 # IPsec: multinetworking tunnels (XFRM interfaces) and tunnel migration
-# (XFRM_MIGRATE), in both kernels.
+# (XFRM_MIGRATE).
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.software.ipsec_tunnel_migration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.ipsec_tunnel_migration.xml \
     frameworks/native/data/etc/android.software.ipsec_tunnels.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.ipsec_tunnels.xml
@@ -240,13 +222,11 @@ PRODUCT_PACKAGES += \
     android.hardware.memtrack-service.mediatek \
     android.hardware.thermal-service.mediatek
 
-# The thermal HAL's sensors, by the kernel's thermal zone names. The Android
-# Common Kernel has the SoC's cpu-thermal zone, which throttles the CPUs and
-# the GPU itself.
-ifeq ($(TARGET_KERNEL_VARIANT),ack)
+# The thermal HAL's sensors, by the kernel's thermal zone names. The kernel
+# has the SoC's cpu-thermal zone, which throttles the CPUs and the GPU
+# itself.
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/configs/thermal/thermal_info_config_ack.json:$(TARGET_COPY_OUT_VENDOR)/etc/thermal_info_config.json
-endif
+    $(LOCAL_PATH)/configs/thermal/thermal_info_config.json:$(TARGET_COPY_OUT_VENDOR)/etc/thermal_info_config.json
 
 # MIDI: the android.media.midi service, over every transport the P30 has:
 # Bluetooth LE (BluetoothMidiService), USB host (USB audio class driver)
@@ -292,39 +272,31 @@ PRODUCT_PACKAGES += \
     android.hardware.usb.gadget-service.mediatek \
     init.mt6765.usb.rc
 
-# USB accessory mode: the configfs accessory function of either kernel.
+# USB accessory mode: the configfs accessory function.
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.usb.accessory.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.accessory.xml
 
 # USB host (OTG): the musb controller switches to host mode when the AW35615
-# attaches as a source (on the MediaTek 6.6 kernel also on the ID pin; on the
-# Android Common Kernel through the fusb302 driver and TCPM, which set the
+# attaches as a source (through the fusb302 driver and TCPM, which set the
 # dual-role musb's role), and the BQ25601 boost supplies VBUS. The class
-# drivers for storage, HID and audio are built into either kernel.
+# drivers for storage, HID and audio are built into the kernel.
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.usb.host.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.host.xml
 
-# Verified boot: LK verifies the AVB chain (BoardConfig.mk) and first-stage
-# init sets up dm-verity on the logical partitions from it.
+# Verified boot: U-Boot verifies the AVB chain (BoardConfig.mk) and
+# first-stage init sets up dm-verity on the logical partitions from it.
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.software.verified_boot.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.verified_boot.xml
 
-# Wi-Fi: AOSP HAL + supplicant. On the Android Common Kernel the vendor
-# HAL library is the P30's own (connectivity/wifi) and cfg80211 takes the
-# regulatory rules from the signed wireless-regdb database; on the MediaTek
-# kernel the LineageOS hardware/mediatek legacy HAL and driver command
-# libraries drive gen4m.
-ifeq ($(TARGET_KERNEL_VARIANT),ack)
+# Wi-Fi: AOSP HAL + supplicant. The vendor HAL library is the P30's own
+# (connectivity/wifi) and cfg80211 takes the regulatory rules from the
+# signed wireless-regdb database.
 PRODUCT_PACKAGES += \
     libwifi-hal-p30
 
 PRODUCT_COPY_FILES += \
     external/wireless-regdb/regulatory.db:$(TARGET_COPY_OUT_VENDOR)/firmware/regulatory.db \
     external/wireless-regdb/regulatory.db.p7s:$(TARGET_COPY_OUT_VENDOR)/firmware/regulatory.db.p7s
-else
-PRODUCT_SOONG_NAMESPACES += \
-    hardware/mediatek/wlan/wifi_hal
-endif
 
 PRODUCT_PACKAGES += \
     android.hardware.wifi-service \
@@ -332,15 +304,9 @@ PRODUCT_PACKAGES += \
     wpa_supplicant \
     wpa_supplicant.conf
 
-# The capabilities the framework is told about, which differ between the
-# two drivers.
-ifeq ($(TARGET_KERNEL_VARIANT),ack)
-PRODUCT_PACKAGES += \
-    WifiResP30Ack
-else
+# The capabilities the framework is told about.
 PRODUCT_PACKAGES += \
     WifiResP30
-endif
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/wifi/p2p_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/p2p_supplicant_overlay.conf \

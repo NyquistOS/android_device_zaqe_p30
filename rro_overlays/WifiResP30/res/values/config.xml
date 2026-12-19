@@ -3,25 +3,23 @@
      SPDX-FileCopyrightText: The NyquistOS Project
      SPDX-License-Identifier: Apache-2.0
 -->
-<!-- CONNSYS soc1_0 Wi-Fi (gen4m driver): 2.4 and 5 GHz, 802.11n/ac, 1x1,
-     no 802.11ax, no 6 GHz. Values below match what the driver build
-     advertises to cfg80211 and through its vendor commands. -->
+<!-- CONNSYS Wi-Fi (mac80211, mt76 mt7615e): the P30's A-die (MT6631) is
+     2.4 GHz only, 802.11n, 1x1, no 802.11ax. Values below match what the
+     driver registers with cfg80211. -->
 <resources>
-    <!-- Bands. 5 GHz is enabled by the factory NVRAM record
-         (connectivity/nvram); the firmware can still report it fused off. -->
-    <bool name="config_wifi5ghzSupport">true</bool>
+    <!-- Bands: 2.4 GHz only. -->
+    <bool name="config_wifi5ghzSupport">false</bool>
 
-    <!-- Security. SAE (including hash-to-element) runs in wpa_supplicant
-         over the driver's external authentication; DPP and FT AKMs are
-         advertised. 192-bit enterprise is not (no GCMP-256 on connac 1). -->
+    <!-- Security. SAE (including hash-to-element), DPP and FT run in
+         wpa_supplicant over the mac80211 SME. -->
     <bool name="config_wifiSaeH2eSupported">true</bool>
     <bool name="config_wifiDppAkmSupported">true</bool>
     <bool name="config_wifi_fast_bss_transition_enabled">true</bool>
 
-    <!-- Scanning: hardware PNO (scheduled scan). -->
+    <!-- Scanning: PNO through the firmware's scheduled scan. -->
     <bool name="config_wifi_background_scan_support">true</bool>
 
-    <!-- MAC randomization: wlan0 and the P2P device address can be set by
+    <!-- MAC randomization: wlan0 and the P2P device address are set by
          the host. -->
     <bool name="config_wifi_connected_mac_randomization_supported">true</bool>
     <bool name="config_wifi_p2p_mac_randomization_supported">true</bool>
@@ -30,15 +28,14 @@
     <bool name="config_wifiTwtSupported">false</bool>
 
     <!-- No telephony: learn the regulatory country from nearby access
-         points. Until then the driver stays in world mode. -->
+         points. Until then cfg80211 stays in world mode. -->
     <bool name="config_wifiUpdateCountryCodeFromScanResultGeneric">true</bool>
 
-    <!-- Soft AP: driver offloaded ACS (vendor command), 802.11ac, SAE.
-         Channel lists exclude DFS channels; the framework filters them by
-         the current country. -->
-    <bool name="config_wifi_softap_acs_supported">true</bool>
-    <bool name="config_wifi_softap_ieee80211ac_supported">true</bool>
+    <!-- Soft AP: 2.4 GHz, 802.11n, SAE through hostapd. The driver has no
+         channel selection of its own: the framework picks the channel. -->
+    <bool name="config_wifi_softap_acs_supported">false</bool>
+    <bool name="config_wifi_softap_ieee80211ac_supported">false</bool>
     <bool name="config_wifi_softap_sae_supported">true</bool>
     <string name="config_wifiSoftap2gChannelList">1-13</string>
-    <string name="config_wifiSoftap5gChannelList">36,40,44,48,149,153,157,161,165</string>
+    <string name="config_wifiSoftap5gChannelList"></string>
 </resources>

@@ -35,7 +35,6 @@ blob_fixups: blob_fixups_user_type = {
         'vendor/lib64/libgpud.so',
         'vendor/lib/vendor.mediatek.hardware.pq_aidl-V2-ndk.so',
         'vendor/lib64/vendor.mediatek.hardware.pq_aidl-V2-ndk.so',
-        'vendor/lib64/vendor.mediatek.hardware.pq_aidl-V4-ndk.so',
     ): blob_fixup().replace_needed(
         'android.hardware.graphics.common-V5-ndk.so',
         'android.hardware.graphics.common-V7-ndk.so',
@@ -61,12 +60,6 @@ module = ExtractUtilsModule(
     namespace_imports=namespace_imports,
     lib_fixups=lib_fixups,
     add_firmware_proprietary_file=True,
-)
-
-# The MediaTek hwcomposer drives MediaTek's display driver, which only the
-# MediaTek kernel has; the Android Common Kernel uses drm_hwcomposer.
-module.add_proprietary_file('proprietary-files-hwcomposer.txt').add_copy_files_guard(
-    'TARGET_KERNEL_VARIANT', 'ack', invert=True
 )
 
 if __name__ == '__main__':

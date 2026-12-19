@@ -5,28 +5,27 @@ ES9018K2M DACs (one per channel), a 480x854 ILI9806E DSI panel, a rotary
 volume wheel, eMMC + microSD, and one analog microphone. It has no modem,
 camera, NFC or loudspeaker.
 
-This tree builds clean LineageOS. The only proprietary components are the
+This tree builds clean LineageOS on the Android Common Kernel
+(android17-6.18, prebuilt in `device/zaqe/p30-kernel-ack`), booted by our
+U-Boot and TF-A (`bootloader/`). The only proprietary components are the
 graphics blobs listed in `proprietary-files.txt` (PowerVR GE8320 userspace,
-gralloc, and the MediaTek hwcomposer) and the CONNSYS Wi-Fi/Bluetooth
-firmware that the kernel loads. Everything else is built from source,
-including the CONNSYS bring-up daemon (`connectivity/wmt`), the factory
-Wi-Fi/Bluetooth data loader (`connectivity/nvram`) and the Bluetooth HAL
-(`connectivity/bluetooth`). The factory `nvdata` partition is mounted
-read-only and nothing writes to it (see `BLOBS.md`).
+gralloc, and the MediaTek display-processing libraries the GPU drivers
+load) and the CONNSYS Wi-Fi/Bluetooth firmware that the kernel loads.
+Everything else is built from source, including the composer
+(drm_hwcomposer, `composer/`), the factory Wi-Fi/Bluetooth data loader
+(`connectivity/nvram`) and the Wi-Fi vendor HAL library
+(`connectivity/wifi`). The factory `nvdata` partition is mounted read-only
+and nothing writes to it (see `BLOBS.md`).
 
 ## Milestones
 
-1. **Boot** on the MediaTek 6.6 kernel (prebuilt from
-   `NyquistOS/android_kernel_zaqe_mt6765` + `-modules`, stored in
-   `device/zaqe/p30-kernel`), stock preloader and LK.
-2. **Android Common Kernel** (android17-6.18) with clean drivers (audio
-   AFE, ES9018K2M, V4L2 video decoder), replacing the MediaTek kernel, first
-   booted on the stock bootloaders.
-3. **TF-A + U-Boot** replacing the MediaTek ATF and LK, brought up before
-   the kernel's power management: suspend uses standard PSCI and Vcore DVFS
-   the upstream DVFSRC driver, both served by our TF-A, so the kernel
-   carries no MediaTek SiP code. Then suspend and DVFS in the kernel.
-4. **Trusty TEE** as BL32 next to TF-A: hardware-backed KeyMint,
+1. **Android Common Kernel** (android17-6.18) with clean drivers (audio
+   AFE, ES9018K2M, V4L2 video decoder, CONNSYS Wi-Fi and Bluetooth).
+2. **TF-A + U-Boot** replacing the MediaTek ATF and LK: suspend uses
+   standard PSCI and Vcore DVFS the upstream DVFSRC driver, both served by
+   our TF-A, so the kernel carries no MediaTek SiP code. Then suspend and
+   DVFS in the kernel.
+3. **Trusty TEE** as BL32 next to TF-A: hardware-backed KeyMint,
    gatekeeper and secure storage on eMMC RPMB, replacing the software
    (non-secure) KeyMint and gatekeeper used until then. The stock BSP has
    no TEE at all.
@@ -34,12 +33,11 @@ read-only and nothing writes to it (see `BLOBS.md`).
 ## Audio
 
 The two ES9018K2M DACs (one per channel) sit on the AFE's I2S1 and are fed
-by its deep-buffer front end: on the MediaTek kernel by MediaTek's driver,
-on the Android Common Kernel by the MT6765 AFE and machine drivers
-(`sound/soc/mediatek/mt6765`), whose card the HAL finds by its name. A
-WSP6580Q switch isolates the outputs while the DACs power up and down. The whole
-audio HAL stack ships in the `com.nyquistos.hardware.audio` APEX
-(`audio/`): the AOSP AIDL core HAL with a tinyalsa module for that path
+by its deep-buffer front end (DL1), through the MT6765 AFE and machine
+drivers (`sound/soc/mediatek/mt6765`), whose card the HAL finds by its
+name. A WSP6580Q switch isolates the outputs while the DACs power up and
+down. The whole audio HAL stack ships in the `com.nyquistos.hardware.audio`
+APEX (`audio/`): the AOSP AIDL core HAL with a tinyalsa module for that path
 (plus the AOSP USB, Bluetooth and remote submix modules and the Bluetooth
 audio provider), and the AOSP effect HAL with its effect libraries.
 
@@ -127,8 +125,8 @@ from a stock firmware dump:
 ## Bring-up notes
 
 The P30 has no UART connector (the SoC's UART0 is described, for its test
-pads, but is no console). Builds for the Android Common Kernel keep adb
-unauthenticated and on from the first boot (`WITH_ADB_INSECURE` in
-`lineage_p30.mk`, `properties/product_ack_bringup.prop`) so a half-booted
-system is still reachable over USB; SELinux is enforcing on both kernels.
+pads, but is no console). Builds keep adb unauthenticated and on from the
+first boot (`WITH_ADB_INSECURE` in `lineage_p30.mk`,
+`properties/product_ack_bringup.prop`) so a half-booted system is still
+reachable over USB; SELinux is enforcing.
 The previous boot's kernel log is in `/sys/fs/pstore`.

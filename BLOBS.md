@@ -14,7 +14,7 @@ Almost all of it is replaced by LineageOS, AOSP reference HALs and
 
 ## Kept as prebuilts
 
-### Graphics (67 files, `proprietary-files.txt`)
+### Graphics (61 files, `proprietary-files.txt`)
 
 The PowerVR GE8320 has no open driver, so its whole stack is kept:
 
@@ -24,8 +24,11 @@ The PowerVR GE8320 has no open driver, so its whole stack is kept:
 - GED (`libged`, `libgpud`, `libgpu_aux`)
 - gralloc: AIDL allocator v2 service, `gralloc.rogue`, `mapper.powervr`
   (native mapper 5), `libgralloc_extra`/`_metadata`, `libion_mtk`/`_ulit`
-- hwcomposer: composer3 service, `hwcomposer.mt6765`, plus the libraries it
-  needs (PQ, MDP/`libdpframework`, MML, `composer_ext`)
+- display processing: PQ, MDP/`libdpframework` and MML, which the GLES and
+  Vulkan drivers load through `libgpu_aux`
+
+The composer is not a blob: drm_hwcomposer drives the kernel's
+mediatek-drm display driver (`composer/`).
 
 Everything these link against exists in Android 17. The exceptions are
 `libaedv`, which comes from `hardware/mediatek`, and `libc++`.
@@ -35,18 +38,18 @@ Everything these link against exists in Android 17. The exceptions are
 CONNSYS firmware, loaded by the kernel with `request_firmware()` like any
 linux-firmware file. No MediaTek userspace is involved.
 
-- `soc1_0_patch_mcu_1_1_hdr.bin`: MCU patch (WMT core)
-- `soc1_0_ram_{mcu,bt,wifi}_1_1_hdr.bin`: ROM patches (WMT core)
-- `WIFI_RAM_CODE_soc1_0_1_1.bin`: Wi-Fi RAM code (gen4m driver)
+- `soc1_0_patch_mcu_1_1_hdr.bin`: MCU patch (CONNSYS core, `mtk-connsys`)
+- `soc1_0_ram_{mcu,bt,wifi}_1_1_hdr.bin`: ROM patches (CONNSYS core)
+- `WIFI_RAM_CODE_soc1_0_1_1.bin`: Wi-Fi RAM code (`mt7615e`)
 
-`WMT_SOC.cfg` (antenna and clock settings) is a six-line text file and is
-written in the tree (`connectivity/wmt`). `WMT_STEP.cfg` (debug register
-dump script) and the empty `connfem.cfg` are not needed. `BT_FW.cfg` is
+The kernel's CONNSYS core reads no configuration file, so `WMT_SOC.cfg`
+(antenna and clock settings), `WMT_STEP.cfg` (debug register dump script)
+and the empty `connfem.cfg` are not needed. `BT_FW.cfg` is
 read only by MediaTek's Bluetooth library: on connac 1 chips it ignores
 every key except `VENDOR_CMD` lines, and the BSP file has those commented
 out, so the file changes nothing on MT6765.
 
-### Boot chain firmware (6 images, `proprietary-firmware.txt`)
+### Boot chain firmware (4 images, `proprietary-firmware.txt`)
 
 Partition images, signed with the board's MediaTek verified-boot keys,
 that the boot chain loads from the slot it boots. They are the BSP build's
@@ -59,8 +62,10 @@ of the P30s in use.
 | `sspm`      | SSPM (power management) firmware           | preloader               |
 | `gz`        | GenieZone hypervisor                       | preloader               |
 | `spmfw`     | SPM firmware                               | U-Boot, handed to BL31  |
-| `scp`       | SCP (sensor hub) firmware                  | stock LK (`mtk` kernel) |
-| `md1img`    | modem image (a stub: the P30 has no modem) | stock LK (`mtk` kernel) |
+
+The SCP firmware and the modem image of the BSP are not used: the P30 has
+no modem and does not run its SCP, and the partition layout has no place
+for them.
 
 The factory writes only slot a. With these in `AB_OTA_PARTITIONS` (the
 `;AB` flag), every A/B update writes them to the slot it switches to, next
@@ -80,7 +85,7 @@ protection of the boot partition for it (`force_ro`, its own SELinux type).
 
 The factory images (`img.zip`) flash the firmware too: `fastboot update`
 writes it to the slot it flashes, before Android
-(`configs/fastboot/fastboot-info-*.txt`). It leaves the preloader: the
+(`configs/fastboot/fastboot-info.txt`). It leaves the preloader: the
 slot's is the one that started the bootloader doing the flashing, and an
 A/B update writes the other slot's.
 
@@ -97,9 +102,9 @@ A/B update writes the other slot's.
 | Audio          | `com.nyquistos.hardware.audio` APEX (`audio/`): AOSP AIDL core HAL with a tinyalsa module for the ES9018K2M path, AOSP effect HAL and effect libraries |
 | Keymint / gatekeeper | AOSP non-secure (no TEE apps are used)                  |
 | Media codecs   | Codec2 software codecs for now (see below)                    |
-| CONNSYS bring-up | `wmtd` (`connectivity/wmt`), replacing `wmt_loader` and `wmt_launcher` |
-| Wi-Fi          | AOSP `android.hardware.wifi-service`, `wpa_supplicant`, `hostapd`, with `libwifi-hal-mediatek` and `lib_driver_cmd_mtk` (hardware/mediatek) |
-| Bluetooth      | `android.hardware.bluetooth-service.p30` (`connectivity/bluetooth`), an HCI HAL over `/dev/stpbt` |
+| CONNSYS bring-up | the kernel's CONNSYS core (`mtk-connsys`), replacing `wmt_loader` and `wmt_launcher` |
+| Wi-Fi          | AOSP `android.hardware.wifi-service`, `wpa_supplicant`, `hostapd`, with `libwifi-hal-p30` and `lib_driver_cmd_p30` (`connectivity/wifi`) |
+| Bluetooth      | AOSP `android.hardware.bluetooth-service.default`, over the HCI device of `btmtkconnsys` |
 | Factory data   | `connsys_nvram` (`connectivity/nvram`), replacing `nvram_daemon`, `libnvram` and `wlan_assistant` for the Wi-Fi and Bluetooth records |
 | sepolicy       | `device/mediatek/sepolicy_vndr` (LineageOS) + `sepolicy/vendor` |
 
@@ -133,23 +138,21 @@ same as MT8173's, so the open driver extends upstream `mtk-vcodec`:
 
 ## Wi-Fi and Bluetooth
 
-MT6765 CONNSYS needs a userspace helper: it powers the subsystem up and
-initialises the WMT core through `/dev/wmtdetect`, then answers the WMT
-core's firmware patch requests on `/dev/stpwmt` whenever the chip is
-powered on. MediaTek ships that as `wmt_loader` and `wmt_launcher`;
-LineageOS only has the conninfra loader for newer chips. `wmtd` is an open
-replacement written against the GPL kernel driver
-(`connectivity/common/common_main/linux/wmt_dev.c`).
+The kernel brings MT6765 CONNSYS up by itself: its CONNSYS core
+(`mtk-connsys`) handles the power, clocks and memory of the subsystem, the
+BTIF, STP and WMT, and the ROM, RAM and MCU patches, so MediaTek's
+`wmt_loader` and `wmt_launcher` are not needed. Wi-Fi is the CONNSYS WMAC,
+driven by mt76 (`mt7615e`) on mac80211.
 
-Bluetooth goes through the `bt_drv_connac1x` character device, which takes
-H:4 packets and powers the function on when opened, so a plain HCI HAL is
-enough; MediaTek's `libbluetooth_mtk` is not needed.
+Bluetooth is an HCI device of the kernel (`btmtkconnsys`), which the AOSP
+HAL opens through an HCI user channel; MediaTek's `libbluetooth_mtk` is
+not needed.
 
 ### Factory calibration and addresses
 
 The per-unit radio data lives in MediaTek's NVRAM records on the `nvdata`
 partition (ext4): `APCFG/APRDEB/WIFI` (2048 bytes: MAC address, country
-code, band enables and the board TX power tables, the gen4m
+code, band enables and the board TX power tables, MediaTek's
 `WIFI_CFG_PARAM_STRUCT`) and `APCFG/APRDEB/BT_Addr` (BD address, radio,
 TX power offset and sleep settings). Each file ends with `0xaa` and a check
 byte. The raw `nvram` partition can hold a factory backup of both
@@ -159,15 +162,15 @@ contents, with a checksum over the contents).
 `connsys_nvram` reads the `nvdata` record, or the BinRegion copy when the
 `nvdata` one is missing or fails its check byte, and:
 
-- writes the Wi-Fi record, unmodified, to the driver (`WR-BUF:NVRAM` on
-  `/dev/wmtWifi`, which is what `wlan_assistant` did), and the derived
-  address described below to the driver's `mac_fallback` parameter;
-  `/dev/wmtWifi` only becomes writable for the Wi-Fi HAL afterwards, so
-  Wi-Fi never starts without them;
-- publishes the Bluetooth address and settings as
-  `ro.vendor.connsys.nvram.bt.*`; the Bluetooth HAL sends them after every
-  power-on with the connac 1 vendor commands (`0xfc1a` address, `0xfc79`
-  radio, `0xfc93` TX power offset, `0xfc7a` sleep), then `HCI_Reset`.
+- writes the Wi-Fi record, unmodified, and the derived address described
+  below to the `factory_data` attribute of the WMAC; the driver only
+  registers its wiphy (and so `wlan0`) once it has them, so Wi-Fi never
+  starts without them;
+- writes the Bluetooth address and settings to the `factory_config`
+  attribute of `btmtkconnsys`, which sends them after every power-on with
+  the connac 1 vendor commands (`0xfc1a` address, `0xfc79` radio, `0xfc93`
+  TX power offset, `0xfc7a` sleep) and only registers its HCI device once
+  it has them, and publishes them as `ro.vendor.connsys.nvram.bt.*`.
 
 `nvdata` is mounted read-only and is never checked, repaired or formatted;
 nothing in the build writes to `nvdata` or `nvram`.
@@ -179,22 +182,19 @@ default radio settings, and its `nvram` partition holds no backup. The
 board tables are applied as they are, since they are what the stock
 firmware used.
 
-The Wi-Fi MAC address is chosen by the driver at every power-on, in this
-order (gen4m `wlanUpdateNetworkAddress()`):
+The Wi-Fi MAC address is chosen by the driver, in this order:
 
 1. the address in the `WIFI` record, when it is neither zero nor a group
    address;
 2. the CONNSYS eFuse address, which the firmware reports at power-on and
    only the driver can read; a zero `WIFI` address on a stock MediaTek
    build means exactly this;
-3. the `mac_fallback` parameter, set by `connsys_nvram` to the derived
-   address (the error path below);
-4. only if that is unset as well (no readable eMMC CID), the address the
-   driver generates per power-on (`00:08:22` and a timer value).
+3. the fallback address, set by `connsys_nvram` to the derived address
+   (the error path below);
+4. only if that is zero as well (no readable eMMC CID), a random address.
 
-The driver reports which one it used in
-`/sys/module/wlan_drv_gen4m_6765/parameters/mac_origin` (`nvram`,
-`efuse`, `fallback` or `generated`) and logs it at power-on.
+The driver reports which one it used in the `mac_origin` attribute of the
+WMAC (`nvram`, `efuse`, `fallback` or `random`).
 `ro.vendor.connsys.nvram.wifi.mac_origin` is `nvram` when the record
 holds the address and `chip` otherwise; `wifi.mac_fallback` holds the
 derived address.

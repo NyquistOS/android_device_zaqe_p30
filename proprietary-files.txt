@@ -59,8 +59,7 @@ vendor/lib/libgralloc_extra.so
 vendor/lib/libgralloc_metadata.so
 
 # Graphics - MediaTek display-processing (PQ/MDP) libraries, which the
-# PowerVR GLES and Vulkan drivers load through libgpu_aux. The MediaTek
-# hwcomposer itself is in proprietary-files-hwcomposer.txt.
+# PowerVR GLES and Vulkan drivers load through libgpu_aux.
 vendor/lib64/libdpframework.so
 vendor/lib64/libmml.so
 vendor/lib64/libpqhdrmetaparser.so
@@ -82,8 +81,8 @@ vendor/lib/vendor.mediatek.hardware.mms-V1-ndk.so
 vendor/lib/vendor.mediatek.hardware.pq@2.0.so
 vendor/lib/vendor.mediatek.hardware.pq_aidl-V2-ndk.so
 
-# Connectivity - CONNSYS firmware, loaded by the WMT core and the gen4m
-# Wi-Fi driver with request_firmware()
+# Connectivity - CONNSYS firmware, loaded by the CONNSYS driver
+# (mtk-connsys) and the Wi-Fi driver (mt7615e) with request_firmware()
 vendor/firmware/soc1_0_patch_mcu_1_1_hdr.bin
 vendor/firmware/soc1_0_ram_bt_1_1_hdr.bin
 vendor/firmware/soc1_0_ram_mcu_1_1_hdr.bin

@@ -21,19 +21,10 @@ allow connsys_nvram sysfs_devices_block:dir search;
 allow connsys_nvram sysfs_devices_block:lnk_file read;
 allow connsys_nvram sysfs_emmc_cid:file r_file_perms;
 
-# The gen4m NVRAM buffer.
-allow connsys_nvram wmtWifi_device:chr_file w_file_perms;
-
-# The gen4m fallback MAC address (used when the record and the eFuse have
-# none).
-allow connsys_nvram sysfs_wlan_mac_fallback:file w_file_perms;
-# init hands the parameter to the service (chown in wmtd.rc).
-allow init sysfs_wlan_mac_fallback:file { getattr setattr };
-
-# The factory data of the Bluetooth driver (ACK).
+# The factory data of the Bluetooth driver.
 allow connsys_nvram sysfs_bt_factory_config:file w_file_perms;
 
-# The factory data of the Wi-Fi driver (ACK).
+# The factory data of the Wi-Fi driver.
 allow connsys_nvram sysfs_wlan_factory_data:file w_file_perms;
 
 set_prop(connsys_nvram, vendor_connsys_nvram_prop)

@@ -1,16 +1,11 @@
-# eMMC CID (connsys_nvram), with the BSP kernel and with ACK, which has the
-# SoC's devices under /soc
-genfscon sysfs /devices/platform/11230000.mmc/mmc_host/mmc0/mmc0:0001/cid u:object_r:sysfs_emmc_cid:s0
+# eMMC CID (connsys_nvram)
 genfscon sysfs /devices/platform/soc/11230000.mmc/mmc_host/mmc0/mmc0:0001/cid u:object_r:sysfs_emmc_cid:s0
 
-# Factory data of the Bluetooth driver, with ACK (connsys_nvram)
+# Factory data of the Bluetooth driver (connsys_nvram)
 genfscon sysfs /devices/platform/soc/18002000.connsys/mtk_connsys.bt.0/factory_config u:object_r:sysfs_bt_factory_config:s0
 
-# Factory data of the Wi-Fi driver, with ACK (connsys_nvram)
+# Factory data of the Wi-Fi driver (connsys_nvram)
 genfscon sysfs /devices/platform/soc/18000000.wifi/factory_data u:object_r:sysfs_wlan_factory_data:s0
-
-# gen4m fallback Wi-Fi MAC address parameter (connsys_nvram)
-genfscon sysfs /module/wlan_drv_gen4m_6765/parameters/mac_fallback u:object_r:sysfs_wlan_mac_fallback:s0
 
 # Power-down delay of the DAI links that play through the ES9018K2M DACs
 # (audio HAL, see audio/SoundCard.cpp): the MediaTek kernel's, then the
@@ -21,17 +16,16 @@ genfscon sysfs /devices/platform/sound/DL1_FE/pmdown_time u:object_r:sysfs_audio
 genfscon sysfs /devices/platform/sound/I2S1_BE/pmdown_time u:object_r:sysfs_audio_pmdown_time:s0
 
 # MSA311 accelerometer on I2C1, with its IIO device (sensors HAL)
-genfscon sysfs /devices/platform/11008000.i2c/i2c-1/1-0062 u:object_r:sysfs_accelerometer:s0
 genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-0062 u:object_r:sysfs_accelerometer:s0
 
-# Power supplies (health HAL), with ACK: the MT6357 fuel gauge, the BQ25601
-# charger and the USB Type-C port
+# Power supplies (health HAL): the MT6357 fuel gauge, the BQ25601 charger
+# and the USB Type-C port
 genfscon sysfs /devices/platform/soc/1000d000.pwrap/1000d000.pwrap:pmic/mt6357-fuel-gauge/power_supply u:object_r:sysfs_batteryinfo:s0
 genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-006b/power_supply u:object_r:sysfs_batteryinfo:s0
 genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-0022/power_supply u:object_r:sysfs_batteryinfo:s0
 
-# Wakeup sources of devices (system_suspend reads their statistics), with
-# ACK. Those of the auto-numbered musb-hdrc and alarmtimer devices are in
+# Wakeup sources of devices (system_suspend reads their statistics). Those
+# of the auto-numbered musb-hdrc and alarmtimer devices are in
 # file_contexts.
 genfscon sysfs /devices/platform/gpio-keys/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/10010000.keyboard/wakeup u:object_r:sysfs_wakeup:s0
@@ -44,14 +38,11 @@ genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-006b/power_supply/bq25
 genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-0022/power_supply/tcpm-source-psy-1-0022/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/18002000.connsys/wakeup u:object_r:sysfs_wakeup:s0
 
-# Display backlight, with ACK: the pwm-backlight class device, which the
-# composer drives (drm_hwcomposer's SysfsBacklightController)
+# Display backlight: the pwm-backlight class device, which the composer
+# drives (drm_hwcomposer's SysfsBacklightController)
 genfscon sysfs /class/backlight u:object_r:sysfs_leds:s0
 genfscon sysfs /devices/platform/backlight/backlight u:object_r:sysfs_leds:s0
 
-# Write protection of the eMMC boot partitions (preloader_a, preloader_b),
-# with the MediaTek kernel and with ACK
-genfscon sysfs /devices/platform/11230000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/mmcblk0boot0/force_ro u:object_r:sysfs_preloader_force_ro:s0
-genfscon sysfs /devices/platform/11230000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/mmcblk0boot1/force_ro u:object_r:sysfs_preloader_force_ro:s0
+# Write protection of the eMMC boot partitions (preloader_a, preloader_b)
 genfscon sysfs /devices/platform/soc/11230000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/mmcblk0boot0/force_ro u:object_r:sysfs_preloader_force_ro:s0
 genfscon sysfs /devices/platform/soc/11230000.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/mmcblk0boot1/force_ro u:object_r:sysfs_preloader_force_ro:s0

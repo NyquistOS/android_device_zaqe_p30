@@ -5,22 +5,10 @@
 
 DEVICE_PATH := device/zaqe/p30
 
-# Kernel. TARGET_KERNEL_VARIANT selects the prebuilt kernel; set it in the
-# environment or on the m command line ("m TARGET_KERNEL_VARIANT=ack ...").
-#   mtk  MediaTek 6.6 kernel (default), device/zaqe/p30-kernel, built from
-#        NyquistOS/android_kernel_zaqe_mt6765{,-modules}; see its README.
-#   ack  Android Common Kernel 6.18, device/zaqe/p30-kernel-ack, the Kleaf
-#        dist of kernel_common and kernel_devices_zaqe_p30; see its README.
-TARGET_KERNEL_VARIANT ?= mtk
-ifeq ($(TARGET_KERNEL_VARIANT),mtk)
-KERNEL_PATH := device/zaqe/p30-kernel
-TARGET_KERNEL_VERSION := 6.6
-else ifeq ($(TARGET_KERNEL_VARIANT),ack)
+# Kernel: Android Common Kernel 6.18, device/zaqe/p30-kernel-ack, the Kleaf
+# dist of kernel_common and kernel_devices_zaqe_p30; see its README.
 KERNEL_PATH := device/zaqe/p30-kernel-ack
 TARGET_KERNEL_VERSION := 6.18
-else
-$(error TARGET_KERNEL_VARIANT is "$(TARGET_KERNEL_VARIANT)"; use mtk or ack)
-endif
 
 # A/B
 AB_OTA_UPDATER := true
@@ -38,17 +26,14 @@ AB_OTA_PARTITIONS := \
     vendor_boot \
     vendor_dlkm
 
-# The bootloaders that boot the Android Common Kernel, from bootloader/ (see
-# AndroidBoard.mk). The MediaTek kernel keeps the stock ones.
-ifeq ($(TARGET_KERNEL_VARIANT),ack)
+# The bootloaders, U-Boot and BL31, from bootloader/ (see AndroidBoard.mk).
 AB_OTA_PARTITIONS += \
     lk \
     tee
-endif
 
 # What "fastboot update" flashes from the factory images: the default list and
 # the boot chain firmware of the slot.
-TARGET_BOARD_FASTBOOT_INFO_FILE := $(DEVICE_PATH)/configs/fastboot/fastboot-info-$(TARGET_KERNEL_VARIANT).txt
+TARGET_BOARD_FASTBOOT_INFO_FILE := $(DEVICE_PATH)/configs/fastboot/fastboot-info.txt
 
 # Architecture
 TARGET_ARCH := arm64
@@ -69,7 +54,8 @@ TARGET_BOOTLOADER_BOARD_NAME := p30
 TARGET_NO_BOOTLOADER := true
 TARGET_BOARD_PLATFORM := mt6765
 
-# Boot image (header v4: boot + init_boot + vendor_boot, as LK expects)
+# Boot image (header v4: boot + init_boot + vendor_boot), booted by U-Boot's
+# Android bootmeth, which ignores the load addresses in the headers.
 BOARD_BOOT_HEADER_VERSION := 4
 BOARD_KERNEL_BASE := 0x40000000
 BOARD_KERNEL_PAGESIZE := 4096
@@ -85,34 +71,21 @@ BOARD_MKBOOTIMG_ARGS += --dtb_offset $(BOARD_DTB_OFFSET)
 BOARD_INIT_BOOT_HEADER_VERSION := $(BOARD_BOOT_HEADER_VERSION)
 BOARD_MKBOOTIMG_INIT_ARGS += --header_version $(BOARD_INIT_BOOT_HEADER_VERSION)
 
-# The stock LK needs bootopt= at the very start of the vendor_boot command
-# line: it reads the 64-bit flag at offset 0x12.
-BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2
-# androidboot.* options go on the command line, not in BOARD_BOOTCONFIG: the
-# stock LK never loads the vendor_boot bootconfig section. It moves every
-# androidboot.* option of the command line (DT bootargs, vendor_boot
-# command line, its own additions) into the bootconfig it builds itself.
-# The one exception is androidboot.hardware: the stock LK sets it itself, in
-# the devicetree (/firmware/android/hardware = "mt6765"), so on the command
-# line it would be set twice. U-Boot does not set it but loads the
-# vendor_boot bootconfig section, so put it there. Init needs it to find
+# androidboot.* options go in the vendor_boot bootconfig section, which
+# U-Boot loads; it also moves the androidboot.* options of the command line
+# there. U-Boot does not set androidboot.hardware: init needs it to find
 # fstab.mt6765 for first stage mount and to import init.mt6765.rc.
 BOARD_BOOTCONFIG := androidboot.hardware=$(TARGET_BOARD_PLATFORM)
 # Recovery and charger mode set up the USB gadget once, early, and only if
-# a UDC has registered by then. The musb UDC registers only once its modules
-# (and on the Android Common Kernel its PHY, regulator and pinctrl modules)
-# probe from the vendor ramdisk; let init wait for it (up to 10 s).
-BOARD_KERNEL_CMDLINE += androidboot.wait_for_udc=true
-# Console log level: errors and worse. The 6.6 kernel's default (8) sends
-# every message through its printk UART console.
-BOARD_KERNEL_CMDLINE += loglevel=4
-ifeq ($(TARGET_KERNEL_VARIANT),ack)
-# pstore: the ramoops layout of the stock and 6.6 kernels, which get it from
-# LK (mem_address, mem_size, console_size and pmsg_size, from the
-# preloader's pstore mblock) and from the kernel defaults (the rest).
-# Spelled out so that every region lines up and either kernel reads the
-# other's records after a reboot. The region is LK's own reservation; no DT
-# node may claim it.
+# a UDC has registered by then. The musb UDC registers only once its
+# modules, with those of its PHY, regulator and pinctrl, probe from the
+# vendor ramdisk; let init wait for it (up to 10 s).
+BOARD_BOOTCONFIG += androidboot.wait_for_udc=true
+# Console log level: errors and worse, below the kernel's default (7).
+BOARD_KERNEL_CMDLINE := loglevel=4
+# pstore: ramoops in the preloader's pstore region, which U-Boot passes on
+# to the kernel in /reserved-memory, from BL31's devicetree; no DT node may
+# claim it.
 BOARD_KERNEL_CMDLINE += \
     ramoops.mem_address=0x47c90000 \
     ramoops.mem_size=0xe0000 \
@@ -131,7 +104,6 @@ BOARD_KERNEL_CMDLINE += 8250.nr_uarts=1
 # ACK bring-up only, with WITH_ADB_INSECURE in lineage_p30.mk: adb without
 # authorization, enabled from the first boot.
 TARGET_PRODUCT_PROP += $(DEVICE_PATH)/properties/product_ack_bringup.prop
-endif
 
 BOARD_RAMDISK_USE_LZ4 := true
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
@@ -139,7 +111,7 @@ BOARD_EXCLUDE_KERNEL_FROM_RECOVERY_IMAGE := true
 BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT := true
 BOARD_MOVE_GSI_AVB_KEYS_TO_VENDOR_BOOT := true
 
-# Kernel: prebuilt, from KERNEL_PATH (TARGET_KERNEL_VARIANT, above).
+# Kernel: prebuilt, from KERNEL_PATH (above).
 TARGET_FORCE_PREBUILT_KERNEL := true
 BOARD_KERNEL_IMAGE_NAME := Image.gz
 TARGET_PREBUILT_KERNEL := $(KERNEL_PATH)/Image.gz
@@ -230,8 +202,9 @@ BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
 SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/public
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/private
 
-# AVB: verified boot, with verification and dm-verity on. The stock LK of
-# a locked P30 boots only a vbmeta signed with the owner's AVB key, and the
+# AVB: verified boot, with verification and dm-verity on. U-Boot checks
+# vbmeta against the owner's AVB key, whose digest it carries: a vbmeta
+# signed with any other key is unverified, which a locked P30 refuses. The
 # chain keeps the layout of the P30's own firmware:
 #   vbmeta         rollback location 0: chains boot (location 3),
 #                  vbmeta_system (2) and vbmeta_vendor (4), and holds the
@@ -296,20 +269,16 @@ BOARD_AVB_VENDOR_DLKM_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
 
 # VINTF
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/configs/vintf/manifest.xml
-ifneq ($(TARGET_KERNEL_VARIANT),ack)
-DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/configs/vintf/manifest_hwcomposer_mtk.xml
-endif
 DEVICE_MATRIX_FILE := $(DEVICE_PATH)/configs/vintf/compatibility_matrix.xml
 
 BOARD_HOSTAPD_DRIVER := NL80211
 BOARD_WPA_SUPPLICANT_DRIVER := NL80211
 WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
 WPA_SUPPLICANT_VERSION := VER_0_8_X
-ifeq ($(TARGET_KERNEL_VARIANT),ack)
-# Wi-Fi on the Android Common Kernel: mac80211 (mt76, mt7615e) with the
-# vendor HAL library in connectivity/wifi, which the Wi-Fi HAL loads through
-# its vendor_hals descriptor. The driver is loaded at boot and powers the
-# function from interface up to down; it has no private commands.
+# Wi-Fi: mac80211 (mt76, mt7615e) with the vendor HAL library in
+# connectivity/wifi, which the Wi-Fi HAL loads through its vendor_hals
+# descriptor. The driver is loaded at boot and powers the function from
+# interface up to down; it has no private commands.
 # Interface concurrency: the driver runs its interfaces on a single
 # channel. wpa_supplicant keeps a P2P group on the channel of the station,
 # so STA + P2P run together. Nothing keeps a soft AP there (hostapd and the
@@ -319,25 +288,6 @@ WIFI_HAL_INTERFACE_COMBINATIONS := {{{STA}, 1}, {{P2P}, 1}}, {{{AP}, 1}}
 # The Android driver commands of wpa_supplicant (its MAC address for the
 # framework, the country, and the screen-off modes the driver has no need of).
 BOARD_WPA_SUPPLICANT_PRIVATE_LIB := lib_driver_cmd_p30
-else
-# Wi-Fi: CONNSYS gen4m driver. /dev/wmtWifi powers the function on and off
-# ("1"/"0") and selects the interface mode ("STA"/"AP"/"P2P").
-BOARD_WLAN_DEVICE := MediaTek
-BOARD_HOSTAPD_PRIVATE_LIB := lib_driver_cmd_mtk
-BOARD_WPA_SUPPLICANT_PRIVATE_LIB := lib_driver_cmd_mtk
-WIFI_DRIVER_FW_PATH_PARAM := "/dev/wmtWifi"
-WIFI_DRIVER_FW_PATH_STA := "STA"
-WIFI_DRIVER_FW_PATH_AP := "AP"
-WIFI_DRIVER_FW_PATH_P2P := "P2P"
-WIFI_DRIVER_STATE_CTRL_PARAM := "/dev/wmtWifi"
-WIFI_DRIVER_STATE_ON := "1"
-WIFI_DRIVER_STATE_OFF := "0"
-# Interface concurrency: the matrix the gen4m driver reports through its
-# vendor command, which the HAL switches to after the first chip configure.
-# Declaring it here gives the framework the same view from first boot
-# (STA + soft AP and STA + P2P concurrently, without a chip mode switch).
-WIFI_HAL_INTERFACE_COMBINATIONS := {{{STA}, 2}}, {{{AP_BRIDGED}, 1}}, {{{STA}, 1}, {{AP}, 1}}, {{{STA}, 1}, {{P2P}, 1}}, {{{STA}, 1}, {{NAN}, 1}}
-endif
 
 # Inherit the proprietary files
 include vendor/zaqe/p30/BoardConfigVendor.mk

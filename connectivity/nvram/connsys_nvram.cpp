@@ -12,19 +12,15 @@
 // The record is passed unmodified: the driver takes the MAC address from it
 // when it holds one, else from the CONNSYS eFuse, which only the driver can
 // read (the firmware reports it at power-on), else the fallback. It reports
-// its choice in its mac_origin attribute or parameter.
-//   - MediaTek kernel (gen4m): the record is written to /dev/wmtWifi as
-//     "WR-BUF:NVRAM" + record, the fallback to its mac_fallback parameter.
-//   - Android Common Kernel (mt76): record and fallback are written in one
-//     go to the factory_data attribute of the WMAC, which registers its
-//     wiphy (and so wlan0) once it has them.
+// its choice in its mac_origin attribute. Record and fallback are written in
+// one go to the factory_data attribute of the WMAC (mt76), which registers
+// its wiphy (and so wlan0) once it has them.
 //
 // Bluetooth: the BD address and the radio, TX power offset and sleep
-// settings from the factory record are published as read-only properties.
-// With the MediaTek kernel, the Bluetooth HAL sends them to the controller
-// after each power-on. With the Android Common Kernel, they are handed to
-// the kernel's Bluetooth driver (btmtkconnsys), which sends them itself and
-// only registers its HCI device once it has them.
+// settings from the factory record are handed to the kernel's Bluetooth
+// driver (btmtkconnsys), which sends them to the controller itself and only
+// registers its HCI device once it has them. They are also published as
+// read-only properties.
 //
 // Error path: when there is no factory address (for Wi-Fi: none in the
 // record and none in the eFuse; for Bluetooth, which has no eFuse address
@@ -65,7 +61,6 @@ using ::android::base::Realpath;
 using ::android::base::SetProperty;
 using ::android::base::StringPrintf;
 using ::android::base::Trim;
-using ::android::base::WriteStringToFile;
 using ::android::base::unique_fd;
 
 using Address = std::array<uint8_t, 6>;  // most significant octet first
@@ -81,19 +76,13 @@ constexpr char kPropBtRadio[] = "ro.vendor.connsys.nvram.bt.radio";
 constexpr char kPropBtTxPowerOffset[] = "ro.vendor.connsys.nvram.bt.tx_power_offset";
 constexpr char kPropBtSleep[] = "ro.vendor.connsys.nvram.bt.sleep";
 
-// Wi-Fi record: WIFI_CFG_PARAM_STRUCT of the gen4m driver
-// (include/CFG_Wifi_File.h), 2048 bytes, MAC address at offset 4.
+// Wi-Fi record: MediaTek's WIFI_CFG_PARAM_STRUCT (include/CFG_Wifi_File.h),
+// 2048 bytes, MAC address at offset 4.
 constexpr char kWifiRecord[] = "WIFI";
 constexpr size_t kWifiRecordSize = 2048;
 constexpr size_t kWifiMacOffset = 4;
-constexpr char kWifiDevice[] = "/dev/wmtWifi";
-constexpr char kWifiNvramCommand[] = "WR-BUF:NVRAM";
-// gen4m: used only when neither the record nor the eFuse has an address.
-constexpr char kWifiMacFallbackParam[] =
-        "/sys/module/wlan_drv_gen4m_6765/parameters/mac_fallback";
-// mt76 (Android Common Kernel): the record (if any) followed by the
-// fallback address, all zero when there is none.
-constexpr char kWifiKernelDriver[] = "/sys/bus/platform/drivers/mt6765-wmac";
+// The record (if any) followed by the fallback address, all zero when there
+// is none.
 constexpr char kWifiFactoryData[] = "/sys/devices/platform/soc/18000000.wifi/factory_data";
 
 // Bluetooth record. Two layouts exist, 438 bytes (the P30's) and 5132 bytes
@@ -121,10 +110,9 @@ const std::vector<uint8_t> kBtDefaultRadio = {0x07, 0x00, 0x00, 0x00, 0x05, 0x07
 const std::vector<uint8_t> kBtDefaultTxPowerOffset(16, 0xff);
 const std::vector<uint8_t> kBtDefaultSleep = {0x03, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00};
 
-// btmtkconnsys (Android Common Kernel): the factory_config attribute takes
-// the settings as its vendor commands do: address (least significant octet
-// first), radio (8), TX power offsets (16), sleep (7).
-constexpr char kBtKernelDriver[] = "/sys/module/btmtkconnsys";
+// btmtkconnsys: the factory_config attribute takes the settings as its
+// vendor commands do: address (least significant octet first), radio (8),
+// TX power offsets (16), sleep (7).
 constexpr char kBtFactoryConfig[] =
         "/sys/devices/platform/soc/18002000.connsys/mtk_connsys.bt.0/factory_config";
 
@@ -220,18 +208,7 @@ std::optional<Address> WifiMacFallback() {
     return derived;
 }
 
-// gen4m: hands the driver the fallback address. Returns it, or nullopt when
-// the driver did not take it.
-std::optional<Address> SetWifiMacFallback(const std::optional<Address>& derived) {
-    if (!derived) return std::nullopt;
-    if (!WriteStringToFile(FormatAddress(*derived), kWifiMacFallbackParam)) {
-        PLOG(ERROR) << "Wi-Fi: unable to set " << kWifiMacFallbackParam;
-        return std::nullopt;
-    }
-    return derived;
-}
-
-// mt76: hands the driver the record and the fallback address.
+// Hands the driver the record and the fallback address.
 bool WriteWifiFactoryData(const std::vector<uint8_t>* nvram,
                           const std::optional<Address>& fallback) {
     if (!WaitForDevice(kWifiFactoryData)) return false;
@@ -249,28 +226,10 @@ bool WriteWifiFactoryData(const std::vector<uint8_t>* nvram,
     return true;
 }
 
-bool WriteWifiRecord(const std::vector<uint8_t>& nvram) {
-    if (!WaitForDevice(kWifiDevice)) return false;
-    std::string command(kWifiNvramCommand);
-    command.append(nvram.begin(), nvram.end());
-    unique_fd fd(TEMP_FAILURE_RETRY(open(kWifiDevice, O_WRONLY | O_CLOEXEC)));
-    ssize_t written = -1;
-    if (fd.ok()) written = TEMP_FAILURE_RETRY(write(fd.get(), command.data(), command.size()));
-    if (written != static_cast<ssize_t>(command.size())) {
-        PLOG(ERROR) << "Wi-Fi: the driver refused the factory record";
-        return false;
-    }
-    return true;
-}
-
 void ProvisionWifi() {
-    const bool mt76 = access(kWifiKernelDriver, F_OK) == 0;
-
-    // Set before the record, and whether or not a record exists: it is only
-    // used when the record and the eFuse both lack an address, and replaces
-    // the address the driver would otherwise generate at every power-on.
+    // Handed over whether or not a record exists: it is only used when the
+    // record and the eFuse both lack an address.
     auto fallback = WifiMacFallback();
-    if (!mt76) fallback = SetWifiMacFallback(fallback);
     SetProp(kPropWifiMacFallback, fallback ? FormatAddress(*fallback) : "none");
 
     auto record = LoadFactoryRecord(kWifiRecord, {kWifiRecordSize});
@@ -284,18 +243,16 @@ void ProvisionWifi() {
             LOG(ERROR) << "Wi-Fi: the factory record has no MAC address; the driver "
                           "uses the eFuse address, else the fallback";
         }
-        applied = mt76 ? WriteWifiFactoryData(&record->payload, fallback)
-                       : WriteWifiRecord(record->payload);
+        applied = WriteWifiFactoryData(&record->payload, fallback);
     } else {
         // Nothing to calibrate with: the driver runs on its built-in
-        // defaults. mt76 still needs the fallback address to register.
+        // defaults. It still needs the fallback address to register.
         LOG(ERROR) << "Wi-Fi: no factory record; the radio runs uncalibrated";
-        if (mt76) WriteWifiFactoryData(nullptr, fallback);
+        WriteWifiFactoryData(nullptr, fallback);
     }
 
     // "nvram": the record's address. "chip": the driver picks the eFuse
-    // address, else the fallback (see its mac_origin attribute or
-    // parameter).
+    // address, else the fallback (see its mac_origin attribute).
     const char* origin = applied && record_mac ? "nvram" : "chip";
     LOG(INFO) << "Wi-Fi: factory record "
               << (applied ? std::string("from ") + ToString(record->source) + " applied"
@@ -372,8 +329,7 @@ void ProvisionBluetooth() {
     if (addr) {
         SetProp(kPropBtAddr, FormatAddress(*addr));
         SetProp(kPropBtAddrOrigin, origin);
-        if (access(kBtKernelDriver, F_OK) == 0 &&
-            WriteBtFactoryConfig(*addr, radio, tx_power_offset, sleep)) {
+        if (WriteBtFactoryConfig(*addr, radio, tx_power_offset, sleep)) {
             LOG(INFO) << "Bluetooth: factory data handed to the driver";
         }
     } else {
@@ -382,7 +338,6 @@ void ProvisionBluetooth() {
     SetProp(kPropBtRadio, Hex(radio));
     SetProp(kPropBtTxPowerOffset, Hex(tx_power_offset));
     SetProp(kPropBtSleep, Hex(sleep));
-    // Published last: the HAL waits for it before reading the others.
     SetProp(kPropBtSource, record ? ToString(record->source) : "absent");
     LOG(INFO) << "Bluetooth: settings from " << (record ? ToString(record->source) : "defaults")
               << ", address " << (addr ? origin : "missing");

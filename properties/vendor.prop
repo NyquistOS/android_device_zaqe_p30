@@ -9,9 +9,6 @@ ro.surface_flinger.force_hwc_copy_for_virtual_displays=true
 debug.sf.enable_hwc_vds=0
 debug.hwui.renderer=skiagl
 
-# USB
-vendor.usb.controller=musb-hdrc
-
-# Wi-Fi: the gen4m driver brings soft AP up on ap0 (wlan0 and p2p0 are the
-# HAL defaults)
+# Wi-Fi: the soft AP interface, which the vendor HAL library creates
+# (wlan0 and p2p0 are the HAL defaults)
 ro.vendor.wifi.sap.interface=ap0
