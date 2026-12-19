@@ -1,0 +1,5 @@
+# make_f2fs reads the block queue attributes of the partition it formats
+# (zoned model, discard support) from sysfs, through the eMMC host's
+# /sys/devices/platform/soc/11230000.mmc/mmc_host/mmc0 tree.
+allow e2fs sysfs_devices_block:dir search;
+allow e2fs sysfs_devices_block:file r_file_perms;

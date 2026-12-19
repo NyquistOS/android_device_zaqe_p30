@@ -1,0 +1,4 @@
+# init's main() boosts the priority of every process it runs as, ueventd
+# included (setpriority -20, restored once the cold boot is done), which
+# needs CAP_SYS_NICE.
+allow ueventd self:global_capability_class_set sys_nice;
