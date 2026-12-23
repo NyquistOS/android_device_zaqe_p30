@@ -8,8 +8,8 @@ the factory images too (`configs/fastboot/fastboot-info.txt`).
 
 | File     | Contents                                                       |
 |----------|----------------------------------------------------------------|
-| `lk.img` | U-Boot (BL33), `NyquistOS/u-boot`, branch `zaqe-p30`, `63866b9bcd` |
-| `tee.img`| TF-A BL31 (release build, EL3 SPMC), `NyquistOS/trusted-firmware-a`, branch `zaqe-p30`, `20c9fa236`; and Trusty (BL32), project `zaqe-p30` (`trusty/device/mediatek`) |
+| `lk.img` | U-Boot (BL33), `NyquistOS/u-boot`, branch `zaqe-p30`, `f47edda91f` |
+| `tee.img`| TF-A BL31 (release build, EL3 SPMC), `NyquistOS/trusted-firmware-a`, branch `zaqe-p30`, `0ca4461bb`; and Trusty (BL32), project `zaqe-p30` (`trusty/device/mediatek`) |
 
 Trusty is the second part image of `tee.img`, `atf_dram`, which the
 preloader loads to 0x50000000. It was built from these NyquistOS
@@ -28,7 +28,7 @@ LineageOS 24.0 manifest has it:
 | `android_trusty_user_base`  | `c323f8e234` |
 
 All were built from clean trees (U-Boot reports
-`2027.01-rc4-00105-g63866b9bcd7f`, TF-A `v2.16.0-32-g20c9fa236`) and
+`2027.01-rc4-00110-gf47edda91f20`, TF-A `v2.16.0-33-g0ca4461bb`) and
 wrapped in the MediaTek verified-boot format the preloader checks while
 `seccfg` is locked: for each image, an image header, the board's
 root-signed key certificate, and a certificate over the image signed with
@@ -37,8 +37,8 @@ tree.
 
 SHA-256:
 
-    e4eca765890607936f8f0e509b319ab029d9a726b7d5591126d4aaaae6ffad92  lk.img
-    1fd53124b4387f5db14cc1aac7587fa1219a93a835e793ecdcbeff3292d71ad0  tee.img
+    c67ca715749a09b4839c26d6fa8ce9464dde68badcc03cfa0cda62e5f10aa7d8  lk.img
+    5ad085fff537f597089e77ca58dfb6365600c1aa6bbfb552cf32aadeae8e0cd9  tee.img
 
 The preloader of each slot and the firmware the boot chain loads from
 the same slot (`sspm`, `gz`, `spmfw`) are MediaTek's and come from the
