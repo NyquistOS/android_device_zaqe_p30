@@ -164,8 +164,8 @@ PRODUCT_PACKAGES += \
 
 # Health
 PRODUCT_PACKAGES += \
-    android.hardware.health-service.example \
-    android.hardware.health-service.example_recovery
+    android.hardware.health-service.p30 \
+    android.hardware.health-service.p30_recovery
 
 # Init
 PRODUCT_COPY_FILES += \
@@ -246,9 +246,9 @@ PRODUCT_PACKAGES += \
     SystemUIResP30 \
     UpdaterResP30
 
-# Power: AOSP reference HAL.
+# Power
 PRODUCT_PACKAGES += \
-    android.hardware.power-service.example
+    android.hardware.power-service.p30
 
 # Screen
 TARGET_SCREEN_HEIGHT := 854

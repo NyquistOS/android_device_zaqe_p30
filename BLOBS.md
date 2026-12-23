@@ -97,11 +97,11 @@ A/B update writes the other slot's.
 | USB / gadget   | `android.hardware.usb{,.gadget}-service.mediatek`, `init.mt6765.usb.rc` |
 | Memtrack       | `android.hardware.memtrack-service.mediatek` (PVR backend)    |
 | Thermal        | `android.hardware.thermal-service.mediatek`                   |
-| Health         | AOSP `health-service.example` (BQ25601 is a plain power_supply) |
-| Power          | AOSP `power-service.example`                                  |
+| Health         | `health/` (AOSP's library; BQ25601 is a plain power_supply)    |
+| Power          | `power/` (CPU utilization clamps)                             |
 | Audio          | `com.nyquistos.hardware.audio` APEX (`audio/`): AOSP AIDL core HAL with a tinyalsa module for the ES9018K2M path, AOSP effect HAL and effect libraries |
-| Keymint / gatekeeper | AOSP non-secure (no TEE apps are used)                  |
-| Media codecs   | Codec2 software codecs for now (see below)                    |
+| Keymint / gatekeeper | AOSP, backed by the Trusty applications (`bootloader/`) |
+| Media codecs   | Codec2 V4L2 for H.264, HEVC and MPEG-2 decoding (see below), software for the rest |
 | CONNSYS bring-up | the kernel's CONNSYS core (`mtk-connsys`), replacing `wmt_loader` and `wmt_launcher` |
 | Wi-Fi          | AOSP `android.hardware.wifi-service`, `wpa_supplicant`, `hostapd`, with `libwifi-hal-p30` and `lib_driver_cmd_p30` (`connectivity/wifi`) |
 | Bluetooth      | AOSP `android.hardware.bluetooth-service.default`, over the HCI device of `btmtkconnsys` |
@@ -127,14 +127,11 @@ through `mmap` of `/dev/Vcodec`; the kernel driver only handles power,
 clocks, the hardware lock and the IRQ. The `lib*dec*.ca7` libraries are
 CPU software decoders. None of it is shipped. The decoder core is the
 same as MT8173's, so the open driver extends upstream `mtk-vcodec`:
-
-1. Ship with the Codec2 software decoders.
-2. Reverse-engineer the register programming from the BSP blobs
-   (`docs/vdec-mt6765.md`).
-3. Add MT6765 to `mtk-vcodec` as a firmware-less stateless decoder whose
-   kernel backend programs the hardware itself (H.264 first, then HEVC and
-   MPEG-2), and put a stateless backend in the AOSP Codec2 V4L2 components
-   with MM21 to NV12 conversion (`docs/vdec-mt6765-driver-plan.md`).
+MT6765 is a firmware-less stateless decoder there, whose kernel backend
+programs the hardware itself for H.264, HEVC and MPEG-2
+(`docs/vdec-mt6765.md` has the registers, `docs/vdec-mt6765-driver-plan.md`
+the design). The AOSP Codec2 V4L2 components reach it through a stateless
+backend that converts MM21 to NV12.
 
 ## Wi-Fi and Bluetooth
 

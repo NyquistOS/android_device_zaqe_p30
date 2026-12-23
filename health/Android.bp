@@ -1,0 +1,41 @@
+//
+// SPDX-FileCopyrightText: The NyquistOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// Health HAL: AOSP's implementation, with the wear and statistics of the
+// eMMC and the state of health of the battery. It is also the charger of the
+// powered-off phone.
+
+cc_defaults {
+    name: "android.hardware.health-service.p30-defaults",
+    defaults: ["libhealth_aidl_impl_user"],
+    relative_install_path: "hw",
+    vintf_fragments: ["android.hardware.health-service.p30.xml"],
+    srcs: [
+        "Health.cpp",
+        "main.cpp",
+    ],
+    static_libs: ["libhealth_aidl_impl"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+}
+
+cc_binary {
+    name: "android.hardware.health-service.p30",
+    defaults: ["android.hardware.health-service.p30-defaults"],
+    vendor: true,
+    init_rc: ["android.hardware.health-service.p30.rc"],
+    overrides: ["charger"],
+}
+
+cc_binary {
+    name: "android.hardware.health-service.p30_recovery",
+    defaults: ["android.hardware.health-service.p30-defaults"],
+    recovery: true,
+    init_rc: ["android.hardware.health-service.p30_recovery.rc"],
+    overrides: ["charger.recovery"],
+}

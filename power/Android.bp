@@ -1,0 +1,54 @@
+//
+// SPDX-FileCopyrightText: The NyquistOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// Power HAL: boosts the app on top through its CPU utilization clamp while
+// it is touched or launched, and caps the apps in battery saver.
+
+cc_defaults {
+    name: "power.p30-defaults",
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wthread-safety",
+    ],
+}
+
+cc_binary {
+    name: "android.hardware.power-service.p30",
+    defaults: [
+        "android.hardware.power-ndk_shared",
+        "power.p30-defaults",
+    ],
+    relative_install_path: "hw",
+    init_rc: ["android.hardware.power-service.p30.rc"],
+    vintf_fragments: ["android.hardware.power-service.p30.xml"],
+    vendor: true,
+    srcs: [
+        "CpuClamps.cpp",
+        "Power.cpp",
+        "main.cpp",
+    ],
+    shared_libs: [
+        "android.hardware.common-V2-ndk",
+        "android.hardware.common.fmq-V1-ndk",
+        "libbase",
+        "libbinder_ndk",
+        "libfmq",
+    ],
+}
+
+cc_test_host {
+    name: "power.p30-cpu-clamps_test",
+    defaults: ["power.p30-defaults"],
+    srcs: [
+        "CpuClamps.cpp",
+        "CpuClampsTest.cpp",
+    ],
+    static_libs: [
+        "libbase",
+        "liblog",
+    ],
+}

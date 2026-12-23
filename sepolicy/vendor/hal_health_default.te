@@ -1,0 +1,3 @@
+# Wear and statistics of the eMMC (health/)
+allow hal_health_default sysfs_devices_block:dir search;
+allow hal_health_default sysfs_devices_block:file r_file_perms;

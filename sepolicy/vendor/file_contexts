@@ -48,3 +48,7 @@
 # after coldboot and on each later uevent.
 /sys/devices/platform/soc/11200000\.usb/musb-hdrc\.[0-9]+\.auto/wakeup(/.*)?                                          u:object_r:sysfs_wakeup:s0
 /sys/devices/platform/soc/1000d000\.pwrap/1000d000\.pwrap:pmic/mt6357-rtc/rtc/rtc[0-9]+/alarmtimer\.[0-9]+\.auto/wakeup(/.*)?  u:object_r:sysfs_wakeup:s0
+
+# Health (health/) and power (power/) HAL services
+/vendor/bin/hw/android\.hardware\.health-service\.p30                u:object_r:hal_health_default_exec:s0
+/vendor/bin/hw/android\.hardware\.power-service\.p30                 u:object_r:hal_power_default_exec:s0
