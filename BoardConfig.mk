@@ -101,9 +101,6 @@ BOARD_KERNEL_CMDLINE += \
 # serial0. Without it the UART fails to probe and holds back the sync_state
 # of its clock provider, which keeps every unused infracfg clock running.
 BOARD_KERNEL_CMDLINE += 8250.nr_uarts=1
-# ACK bring-up only, with WITH_ADB_INSECURE in lineage_p30.mk: adb without
-# authorization, enabled from the first boot.
-TARGET_PRODUCT_PROP += $(DEVICE_PATH)/properties/product_ack_bringup.prop
 
 BOARD_RAMDISK_USE_LZ4 := true
 BOARD_USES_GENERIC_KERNEL_IMAGE := true

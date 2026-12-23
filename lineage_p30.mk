@@ -3,18 +3,6 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-# ACK bring-up only; remove once the Android Common Kernel boots. The device
-# has no UART, so adb must come up without on-screen authorization, in
-# Android and in recovery, also with the bootloader locked. adbd only skips
-# authorization (ro.adb.secure=0) on a debuggable build or an unlocked
-# device, and recovery only starts adbd, as root, on a debuggable build.
-# Lineage makes userdebug non-debuggable and sets ro.adb.secure=1 in
-# system_ext, which recovery's merged prop.default reads last; this switch
-# keeps userdebug debuggable and sets ro.adb.secure=0 there
-# (properties/product_ack_bringup.prop sets the same in product and enables
-# adb).
-WITH_ADB_INSECURE := true
-
 # 64-bit primary with 32-bit secondary: the PowerVR blobs ship 32-bit
 # variants and 32-bit apps still exist.
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)

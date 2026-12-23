@@ -135,8 +135,8 @@ from a stock firmware dump:
 ## Bring-up notes
 
 The P30 has no UART connector (the SoC's UART0 is described, for its test
-pads, but is no console). Builds keep adb unauthenticated and on from the
-first boot (`WITH_ADB_INSECURE` in `lineage_p30.mk`,
-`properties/product_ack_bringup.prop`) so a half-booted system is still
-reachable over USB; SELinux is enforcing.
+pads, but is no console). adb is off until it is enabled in the developer
+options, and each computer has to be authorized on the screen. For work on a
+system that may not boot, build with `WITH_ADB_INSECURE=true`, which turns
+the authorization off. SELinux is enforcing.
 The previous boot's kernel log is in `/sys/fs/pstore`.
