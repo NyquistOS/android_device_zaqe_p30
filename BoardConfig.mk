@@ -289,3 +289,6 @@ BOARD_WPA_SUPPLICANT_PRIVATE_LIB := lib_driver_cmd_p30
 # Inherit the proprietary files
 include vendor/zaqe/p30/BoardConfigVendor.mk
 include vendor/gapps/arm64/BoardConfigVendor.mk
+
+# Boot animation: it starts from the picture U-Boot leaves on the screen
+TARGET_BOOTANIMATION := device/zaqe/p30/bootanimation/bootanimation.zip
