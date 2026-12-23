@@ -31,6 +31,11 @@ on init
     symlink /dev/block/mmcblk0boot0 /dev/block/by-name/preloader_a
     symlink /dev/block/mmcblk0boot1 /dev/block/by-name/preloader_b
 
+    # Real-time threads run at the frequency their load asks for, instead of
+    # the kernel's default of the highest one: with it, every wakeup of the
+    # cpufreq governor's own thread raises the CPU frequency.
+    write /proc/sys/kernel/sched_util_clamp_min_rt_default 0
+
 on fs
     mount_all /vendor/etc/fstab.mt6765 --early
 
@@ -57,3 +62,10 @@ on post-fs-data
 # adbd has written its descriptors.
 on post-fs-data && property:ro.debuggable=1
     start adbd
+
+# Restart the phone if userspace, or a system suspend, hangs for 30 seconds.
+# Until this starts, the kernel services the watchdog.
+service watchdogd /system/bin/watchdogd 10 20
+    class core
+    oneshot
+    seclabel u:r:watchdogd:s0
