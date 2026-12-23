@@ -19,6 +19,9 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/generic_ramdisk.mk)
 # Device
 $(call inherit-product, device/zaqe/p30/device.mk)
 
+# The charging screen is the P30's own (charger/).
+WITH_LINEAGE_CHARGER := false
+
 # Lineage: a handheld without telephony. Not Lineage's tablet configuration,
 # which is for large screens: it lets the internal display host desktop
 # windowing sessions (whose app handle is drawn over each app's status bar)

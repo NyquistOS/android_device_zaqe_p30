@@ -9,6 +9,10 @@ ro.surface_flinger.force_hwc_copy_for_virtual_displays=true
 debug.sf.enable_hwc_vds=0
 debug.hwui.renderer=skiagl
 
+# Recovery and the charging screen: leave the picture of U-Boot on the screen
+# until there is something to show
+ro.minui.no_initial_modset_flush=true
+
 # Wi-Fi: the soft AP interface, which the vendor HAL library creates
 # (wlan0 and p2p0 are the HAL defaults)
 ro.vendor.wifi.sap.interface=ap0

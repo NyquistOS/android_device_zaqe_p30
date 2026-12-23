@@ -1,0 +1,28 @@
+//
+// SPDX-FileCopyrightText: The NyquistOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// The charging screen of the powered-off phone, in place of Lineage's
+// (WITH_LINEAGE_CHARGER). generate.py draws it.
+
+prebuilt_etc {
+    name: "p30_charger_animation",
+    filename: "animation.txt",
+    src: "animation.txt",
+    relative_install_path: "res/values/charger",
+    vendor: true,
+    required: ["p30_charger_images"],
+}
+
+prebuilt_etc {
+    name: "p30_charger_images",
+    srcs: [
+        "battery_fail.png",
+        "battery_overheat.png",
+        "battery_scale.png",
+        "percent_font.png",
+    ],
+    relative_install_path: "res/images/charger",
+    vendor: true,
+}

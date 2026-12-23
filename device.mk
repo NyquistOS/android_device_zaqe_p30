@@ -165,7 +165,8 @@ PRODUCT_PACKAGES += \
 # Health
 PRODUCT_PACKAGES += \
     android.hardware.health-service.p30 \
-    android.hardware.health-service.p30_recovery
+    android.hardware.health-service.p30_recovery \
+    p30_charger_animation
 
 # Init
 PRODUCT_COPY_FILES += \
