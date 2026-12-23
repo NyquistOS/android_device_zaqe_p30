@@ -36,6 +36,7 @@ genfscon sysfs /devices/platform/soc/1000d000.pwrap/1000d000.pwrap:pmic/mt6357-f
 genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-006b/power_supply/bq256xx-charger/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-006b/power_supply/bq256xx-battery/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/11008000.i2c/i2c-1/1-0022/power_supply/tcpm-source-psy-1-0022/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/18000000.wifi/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/18002000.connsys/wakeup u:object_r:sysfs_wakeup:s0
 
 # Display backlight: the pwm-backlight class device, which the composer
