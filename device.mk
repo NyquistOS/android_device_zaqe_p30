@@ -241,6 +241,7 @@ PRODUCT_PACKAGES += \
 # Overlays
 PRODUCT_ENFORCE_RRO_TARGETS := *
 PRODUCT_PACKAGES += \
+    AudioFXResP30 \
     FrameworksResP30 \
     FrameworksResP30Product \
     SystemUIResP30 \

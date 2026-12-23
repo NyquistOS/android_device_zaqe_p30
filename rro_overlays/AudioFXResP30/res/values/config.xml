@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The NyquistOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Effects end bit-perfect playback: leave them to the user -->
+    <bool name="config_enabledByDefault">false</bool>
+</resources>
