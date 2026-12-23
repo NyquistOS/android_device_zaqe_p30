@@ -217,9 +217,9 @@ SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/private
 # itself is never copied. Without NYQUIST_AVB_KEY, the build signs with the
 # public AOSP test key and marks the images as developer images: they boot
 # only on an unlocked P30.
-# All rollback indexes are 0, as on the P30's own firmware. Raising them is
-# one-way on a locked device: it then refuses every older image, the
-# original firmware included.
+# The rollback indexes follow the security patch level. U-Boot does not
+# enforce them: the P30's RPMB key is lost, and there is no other storage
+# that an attacker could not write an older index back to.
 BOARD_AVB_ENABLE := true
 ifdef NYQUIST_AVB_KEY
   ifneq ($(filter /% ~% ../%,$(NYQUIST_AVB_KEY)),)
@@ -241,20 +241,20 @@ else
 endif
 BOARD_AVB_ALGORITHM := SHA256_RSA2048
 BOARD_AVB_KEY_PATH := $(NYQUIST_AVB_KEY_PATH)
-BOARD_AVB_ROLLBACK_INDEX := 0
+BOARD_AVB_ROLLBACK_INDEX := $(PLATFORM_SECURITY_PATCH_TIMESTAMP)
 BOARD_AVB_BOOT_ALGORITHM := SHA256_RSA2048
 BOARD_AVB_BOOT_KEY_PATH := $(NYQUIST_AVB_KEY_PATH)
-BOARD_AVB_BOOT_ROLLBACK_INDEX := 0
+BOARD_AVB_BOOT_ROLLBACK_INDEX := $(PLATFORM_SECURITY_PATCH_TIMESTAMP)
 BOARD_AVB_BOOT_ROLLBACK_INDEX_LOCATION := 3
 BOARD_AVB_VBMETA_SYSTEM := product system system_dlkm
 BOARD_AVB_VBMETA_SYSTEM_ALGORITHM := SHA256_RSA2048
 BOARD_AVB_VBMETA_SYSTEM_KEY_PATH := $(NYQUIST_AVB_KEY_PATH)
-BOARD_AVB_VBMETA_SYSTEM_ROLLBACK_INDEX := 0
+BOARD_AVB_VBMETA_SYSTEM_ROLLBACK_INDEX := $(PLATFORM_SECURITY_PATCH_TIMESTAMP)
 BOARD_AVB_VBMETA_SYSTEM_ROLLBACK_INDEX_LOCATION := 2
 BOARD_AVB_VBMETA_VENDOR := vendor vendor_dlkm
 BOARD_AVB_VBMETA_VENDOR_ALGORITHM := SHA256_RSA2048
 BOARD_AVB_VBMETA_VENDOR_KEY_PATH := $(NYQUIST_AVB_KEY_PATH)
-BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX := 0
+BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX := $(PLATFORM_SECURITY_PATCH_TIMESTAMP)
 BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX_LOCATION := 4
 # dm-verity hash trees in SHA-256, as the P30's own firmware has them
 # (avbtool's default is SHA-1).
