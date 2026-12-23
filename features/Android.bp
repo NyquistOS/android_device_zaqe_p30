@@ -36,8 +36,8 @@ prebuilt_etc {
     ],
 }
 
-// The handheld core set declares a location source and a compass, which
-// the P30 does not have: declare them unavailable.
+// The handheld core set declares a compass, which the P30 does not have:
+// declare it unavailable.
 prebuilt_etc {
     name: "p30_excluded_core_hardware.xml",
     src: "excluded_core_hardware.xml",

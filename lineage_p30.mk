@@ -38,6 +38,11 @@ $(call inherit-product, device/zaqe/p30/device.mk)
 $(call inherit-product, vendor/lineage/config/common_mobile_full.mk)
 $(call inherit-product, vendor/lineage/config/wifionly.mk)
 
+# Google apps and services: MindTheGapps. WITH_GMS keeps Lineage from
+# reserving space in the product partition for a GApps package flashed later.
+WITH_GMS := true
+$(call inherit-product, vendor/gapps/arm64/arm64-vendor.mk)
+
 PRODUCT_NAME := lineage_p30
 PRODUCT_DEVICE := p30
 PRODUCT_BRAND := ZAQE

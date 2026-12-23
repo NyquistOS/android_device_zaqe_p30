@@ -120,10 +120,9 @@ PRODUCT_PACKAGES += \
 # Features: the handheld core set, which also declares audio output,
 # Bluetooth, the accelerometer, the microphone, the touchscreen and both
 # screen orientations, without the features of it the P30 does not have
-# (features/): no location source (no GNSS, no network location provider)
-# and no compass. Its camera is excluded with the rest of the camera
-# (Camera, above). The other hardware features are declared with their
-# subsystem.
+# (features/): no compass. The network location provider is that of Google
+# Play services. The camera is excluded with the rest of the camera (Camera,
+# above). The other hardware features are declared with their subsystem.
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/handheld_core_hardware.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/handheld_core_hardware.xml
 

@@ -291,3 +291,4 @@ BOARD_WPA_SUPPLICANT_PRIVATE_LIB := lib_driver_cmd_p30
 
 # Inherit the proprietary files
 include vendor/zaqe/p30/BoardConfigVendor.mk
+include vendor/gapps/arm64/BoardConfigVendor.mk

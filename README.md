@@ -5,10 +5,10 @@ ES9018K2M DACs (one per channel), a 480x854 ILI9806E DSI panel, a rotary
 volume wheel, eMMC + microSD, and one analog microphone. It has no modem,
 camera, NFC or loudspeaker.
 
-This tree builds clean LineageOS on the Android Common Kernel
+This tree builds LineageOS with Google apps on the Android Common Kernel
 (android17-6.18, prebuilt in `device/zaqe/p30-kernel-ack`), booted by our
-U-Boot and TF-A (`bootloader/`). The only proprietary components are the
-graphics blobs listed in `proprietary-files.txt` (PowerVR GE8320 userspace,
+U-Boot and TF-A (`bootloader/`). The only proprietary components besides
+the Google apps are the graphics blobs listed in `proprietary-files.txt` (PowerVR GE8320 userspace,
 gralloc, and the MediaTek display-processing libraries the GPU drivers
 load) and the CONNSYS Wi-Fi/Bluetooth firmware that the kernel loads.
 Everything else is built from source, including the composer
@@ -72,12 +72,22 @@ mode, USB host mode, OpenGL ES 3.2 with the AEP and Vulkan 1.3. Software
 features that need the hardware or kernel are declared too: MIDI, IPsec
 tunnels and their migration, KeyMint attest keys and verified boot.
 
-The P30 has no camera, location source (GNSS or network), compass, NFC,
+The P30 has no camera, GNSS receiver, compass, NFC,
 secure element or telephony; `features/` declares unavailable those of
 them that the core set or the platform would otherwise declare. It does
 not declare `android.hardware.audio.low_latency` or `audio.pro`: the DACs
 are fed by a 40 ms deep-buffer front end, with no fast mixer path, which
 is above the CDD's 45 ms round trip for low latency.
+
+## Google apps
+
+The build includes the Google apps and services of
+[MindTheGapps](https://gitlab.com/MindTheGapps/vendor_gapps)
+(`vendor/gapps`, branch `cinnamonbun`), which the local manifest syncs. They
+are Google's proprietary prebuilts, and keep Google's signatures. Google
+Play services provide the network location. The P30 is not certified by
+Google; if Google refuses to add an account, register the device's
+Google Services Framework ID at <https://www.google.com/android/uncertified>.
 
 ## Building
 
