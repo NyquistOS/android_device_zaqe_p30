@@ -18,7 +18,7 @@ LineageOS 24.0 manifest has it:
 
 | Repository                  | Commit       |
 |-----------------------------|--------------|
-| `trusty_device_mediatek`    | `76f3d8ed7e` |
+| `trusty_device_mediatek`    | `8df818d70e` |
 | `trusty_hardware_mediatek`  | `21b6dfca88` |
 | `trusty_lk_trusty`          | `afa326ace8` |
 | `trusty_app_keymint`        | `b032fe0682` |
@@ -38,7 +38,7 @@ tree.
 SHA-256:
 
     c67ca715749a09b4839c26d6fa8ce9464dde68badcc03cfa0cda62e5f10aa7d8  lk.img
-    181bdf54b58bb987d3809448783e102ada8651890b2d6ae68bd1321ebbbc770c  tee.img
+    c6b4ec60a2ad71b8f634253edd153c9b1960402881ec828a61867a43237f32a5  tee.img
 
 The preloader of each slot and the firmware the boot chain loads from
 the same slot (`sspm`, `gz`, `spmfw`) are MediaTek's and come from the
