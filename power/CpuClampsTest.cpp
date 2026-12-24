@@ -51,7 +51,7 @@ TEST_F(CpuClampsTest, StartsWithoutClamps) {
 TEST_F(CpuClampsTest, InteractionEndsByItself) {
     CpuClamps clamps(mDir.path);
     clamps.interaction(100ms);
-    EXPECT_EQ("35", topMin());
+    EXPECT_EQ("60", topMin());
     std::this_thread::sleep_for(300ms);
     EXPECT_EQ("0", topMin());
 }
@@ -61,7 +61,7 @@ TEST_F(CpuClampsTest, ShorterInteractionDoesNotCutALongerOne) {
     clamps.interaction(600ms);
     clamps.interaction(50ms);
     std::this_thread::sleep_for(200ms);
-    EXPECT_EQ("35", topMin());
+    EXPECT_EQ("60", topMin());
 }
 
 TEST_F(CpuClampsTest, LaunchWinsOverInteractionAndFallsBackToIt) {
@@ -70,7 +70,7 @@ TEST_F(CpuClampsTest, LaunchWinsOverInteractionAndFallsBackToIt) {
     clamps.setLaunching(true);
     EXPECT_EQ("80", topMin());
     clamps.setLaunching(false);
-    EXPECT_EQ("35", topMin());
+    EXPECT_EQ("60", topMin());
 }
 
 TEST_F(CpuClampsTest, LowPowerCapsAppsButNotPlayback) {

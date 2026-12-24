@@ -22,7 +22,13 @@ using namespace std::chrono_literals;
 
 namespace {
 
-constexpr int kInteractionMin = 35;
+/*
+ * In percent of the capacity of the fastest CPU. A touch has to bring the CPUs
+ * well above their lowest frequency, which is 45 % of the highest one on the
+ * fast cluster, before the first frame that answers it. 80 gains nothing over
+ * 60.
+ */
+constexpr int kInteractionMin = 60;
 constexpr int kLaunchMin = 80;
 constexpr int kLowPowerMax = 50;
 

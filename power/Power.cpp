@@ -13,8 +13,12 @@ using ndk::ScopedAStatus;
 
 namespace {
 
-/* When the framework leaves the length of a touch boost to the HAL */
-constexpr int32_t kDefaultInteractionMs = 300;
+/*
+ * When the framework leaves the length of a touch boost to the HAL: long enough
+ * for the animation that follows the last touch. Without anything to draw, the
+ * boost costs nothing.
+ */
+constexpr int32_t kDefaultInteractionMs = 1000;
 
 constexpr bool isSupported(Mode type) {
     return type == Mode::LOW_POWER || type == Mode::LAUNCH;
