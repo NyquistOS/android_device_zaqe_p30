@@ -6,7 +6,9 @@
 install  In the download mode of the boot ROM: back up the whole eMMC but
          userdata, write the NyquistOS partition table and boot chain, and
          put the unit's own data (calibration, serial number, lock state)
-         back. Then in U-Boot's fastboot: flash Android.
+         back. Then in U-Boot's fastboot: flash Android. With --no-fastboot,
+         the default on Windows and macOS, Android is written in the download
+         mode too: there is no other driver to install for it.
 restore  Write such a backup back to the unit it was made from.
 backup   Only make the backup.
 
@@ -115,7 +117,7 @@ class Bar:
     def end(self):
         took = time.time() - self.start
         if self.tty:
-            show("\r\033[K")
+            show("\r" + 70 * " " + "\r")
         say(f"  {self.what}: done ({self.done / MIB:.0f} MiB, {took:.0f} s)")
 
 
@@ -161,10 +163,11 @@ def boot_control():
     return ctrl + struct.pack("<I", binascii.crc32(ctrl))
 
 
-def make_para(stock, size):
-    """para for the new layout, asking U-Boot for fastboot mode once."""
+def make_para(stock, size, fastboot):
+    """para for the new layout; fastboot: ask U-Boot for that mode once."""
     para = bytearray(size)
-    para[:19] = b"bootonce-bootloader"
+    if fastboot:
+        para[:19] = b"bootonce-bootloader"
     ctrl = boot_control()
     para[BOOT_CTRL:BOOT_CTRL + len(ctrl)] = ctrl
     calibration = stock[PICACHU:size]
@@ -365,13 +368,73 @@ def fit(data, size, name):
     return data[:size].ljust(size, b"\0")
 
 
-def write_boot_chain(unit, backup):
-    """The new partition table, the boot chain and the unit's own data."""
+def new_layout(unit, backup):
+    """The new partition table, and {partition: (address, size)}."""
     table, layout = mkgpt.build(
         mkgpt.parse_layout(os.path.join(TOP, "layout.txt")), unit.sectors,
         mkgpt.random.Random(backup.info["cid"] + backup.info["date"]))
-    where = {name: (first * SECTOR, (last - first + 1) * SECTOR)
-             for name, first, last in layout}
+    return table, {name: (first * SECTOR, (last - first + 1) * SECTOR)
+                   for name, first, last in layout}
+
+
+def sparse_chunks(path):
+    """The (offset, data) of an Android sparse image, without its holes."""
+    with open(path, "rb") as f:
+        magic, major, _, head, chunk_head, block, _, chunks, _ = \
+            struct.unpack("<I4H4I", f.read(28))
+        if (magic, major, chunk_head) != (0xED26FF3A, 1, 12) or \
+                block % SECTOR:
+            die(f"{path} is not a sparse image")
+        f.seek(head)
+        at = 0
+        for _ in range(chunks):
+            kind, _, blocks, _ = struct.unpack("<2H2I", f.read(12))
+            left = blocks * block
+            fill = f.read(4) if kind in (0xCAC2, 0xCAC4) else b""
+            if kind not in (0xCAC1, 0xCAC2, 0xCAC3, 0xCAC4):
+                die(f"{path} is damaged")
+            while kind in (0xCAC1, 0xCAC2) and left:
+                size = min(left, p30.CHUNK)
+                data = f.read(size) if kind == 0xCAC1 else fill * (size // 4)
+                if len(data) != size:
+                    die(f"{path} is damaged")
+                yield at, data
+                at += size
+                left -= size
+            at += left
+
+
+def write_android(unit, backup):
+    """Android, without fastboot; every piece is read back."""
+    _, where = new_layout(unit, backup)
+
+    def pieces():
+        for name in ANDROID:
+            data = read_file(image(name))
+            data = data.ljust(-(-len(data) // SECTOR) * SECTOR, b"\0")
+            for slot in "ab":
+                addr, size = where[f"{name}_{slot}"]
+                if len(data) > size:
+                    die(f"{name} does not fit")
+                yield name, addr, data
+        addr, size = where["super"]
+        for offset, data in sparse_chunks(image("super")):
+            if offset + len(data) > size:
+                die("super does not fit")
+            yield "super", addr + offset, data
+
+    bar = Bar("Writing Android", sum(len(data) for _, _, data in pieces()))
+    for name, addr, data in pieces():
+        unit.write(addr, data)
+        if unit.read(addr, len(data)) != data:
+            die(f"{name} did not verify. Run the installer again.")
+        bar.add(len(data))
+    bar.end()
+
+
+def write_boot_chain(unit, backup, fastboot):
+    """The new partition table, the boot chain and the unit's own data."""
+    table, where = new_layout(unit, backup)
 
     jobs = []  # (what, eMMC partition, address, data)
     for name in OWN:
@@ -380,7 +443,8 @@ def write_boot_chain(unit, backup):
                      fit(read_file(backup.file(name)), size, name)))
     addr, size = where["para"]
     jobs.append(("para", "user", addr,
-                 make_para(read_file(backup.file("para")), size)))
+                 make_para(read_file(backup.file("para")), size,
+                           fastboot)))
     for name in BLANK:
         jobs.append((name, "user", where[name][0], bytes(where[name][1])))
     jobs.append(("userdata", "user", where["userdata"][0],
@@ -504,8 +568,9 @@ while holding Previous and Next, until the installer goes on."""
 def connect(args):
     say(KEYS)
     say("Waiting for the unit...")
-    unfinished = [Fastboot(b.info["serial"]) for b in
-                  Backup.find(args.backups, ("writing", "boot-chain"))]
+    unfinished = [] if args.no_fastboot else [
+        Fastboot(b.info["serial"]) for b in
+        Backup.find(args.backups, ("writing", "boot-chain"))]
 
     def nudge():
         # An interrupted unit may have made it into the new bootloader
@@ -537,7 +602,7 @@ def cmd_install(args):
 
     # Interrupted before Android was flashed? The unit waits in fastboot.
     for backup in Backup.find(args.backups, ("boot-chain",)):
-        if Fastboot(backup.info["serial"]).present():
+        if not args.no_fastboot and Fastboot(backup.info["serial"]).present():
             say(f"Going on with unit {backup.info['serial']}.")
             args.writing = True
             flash_android(backup)
@@ -573,7 +638,14 @@ This installs NyquistOS on a ZAQE P30, in place of everything on it.
         backup = make_backup(unit, parts, args.backups, not args.no_super)
     backup.save("writing")
     args.writing = True
-    write_boot_chain(unit, backup)
+    if args.no_fastboot:
+        write_android(unit, backup)
+        write_boot_chain(unit, backup, False)
+        backup.save("installed")
+        args.writing = False
+        unit.reboot()
+        return finished(backup)
+    write_boot_chain(unit, backup, True)
     backup.save("boot-chain")
     say("Restarting the unit into its new bootloader...")
     unit.reboot()
@@ -598,8 +670,22 @@ def cmd_backup(args):
     say(f"The backup is in {backup.path}. The unit restarts.")
 
 
+def newest_backup(root):
+    """The one to restore if none is given; there must be no doubt."""
+    found = [b for b in Backup.find(root, ("complete", "writing",
+                                           "boot-chain", "installed"))
+             if "super" in b.info["sha256"]]
+    if not found:
+        die(f"there is no backup that can be restored in {root}")
+    if len({b.info["serial"] for b in found}) > 1:
+        die("there are backups of several units; add the one to restore to "
+            "the command: " + ", ".join(b.path for b in found))
+    return found[0]
+
+
 def cmd_restore(args):
-    backup = Backup.load(args.backup)
+    backup = Backup.load(args.backup) if args.backup else \
+        newest_backup(args.backups)
     info = backup.info
     if info["state"] == "incomplete":
         die("this backup was never finished")
@@ -694,6 +780,10 @@ def main():
                         help="where backups go (default: %(default)s)")
     parser.add_argument("--yes", action="store_true",
                         help="do not ask before erasing the unit")
+    parser.add_argument("--no-fastboot", action="store_true",
+                        default=not sys.platform.startswith("linux"),
+                        help="write Android in the download mode too (always "
+                        "so on Windows and macOS)")
     sub = parser.add_subparsers(dest="command")
     for name, text in (("install", "install NyquistOS (the default)"),
                        ("backup", "only back the unit up")):
@@ -702,7 +792,8 @@ def main():
                        help="leave the system partition out of the backup: "
                        "saves 5 GB and 7 minutes, but restore needs it")
     p = sub.add_parser("restore", help="put a backup back")
-    p.add_argument("backup", help="the backup's directory")
+    p.add_argument("backup", nargs="?", help="the backup's directory "
+                   "(default: the newest)")
     args = parser.parse_args()
     if not args.command:
         args.command, args.no_super = "install", False

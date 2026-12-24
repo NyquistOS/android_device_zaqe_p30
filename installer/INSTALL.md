@@ -1,137 +1,237 @@
-# Installing NyquistOS on a stock ZAQE P30
+# Installing NyquistOS on a ZAQE P30
 
-This package replaces the whole firmware of a P30: the bootloaders, the
-partition table and Android. It works on a unit as it comes from the shop.
-Nothing has to be unlocked or enabled on it first.
+You need no technical knowledge for this. Go through the steps from top to
+bottom, and do not skip any.
 
-**Everything on the internal storage is erased**: apps, music, files,
-accounts and settings. Copy what you want to keep to a computer first.
+**Installing erases everything on the P30**: apps, music, files, accounts and
+settings. Copy what you want to keep to your computer first.
 
-The installer first saves the stock firmware to your computer, so that you
-can go back. Your own files are not in that backup.
+The installer saves the original software of your P30 on your computer before
+it changes anything, so that you can go back.
 
-It takes about 15 minutes, most of it for the backup.
+## Before you start
 
-## What you need
+You need:
 
-- A ZAQE P30, charged to at least half.
-- A USB **data** cable. Plug it straight into the computer, not into a hub.
-- A 64-bit PC with Linux and Python 3.10 or newer. On a Windows PC or an Intel
-  Mac, start Linux from a USB stick (for example Ubuntu, "Try Ubuntu") and
-  keep the backup somewhere that survives the restart. A virtual machine is
-  not recommended: the unit changes its USB identity several times.
-- 12 GB of free disk space: 3 GB for the unpacked package, up to 8 GB for the
-  backup.
-- An internet connection the first time, for four small Python modules.
+- your P30, with the battery at least half full,
+- a USB cable that can carry data. If your computer shows the P30's files
+  when you connect it, the cable is fine,
+- a computer with 12 GB of free space and an internet connection.
 
-Two system packages are needed. Most systems have them already:
+Then:
 
-| System         | Command                                          |
-|----------------|--------------------------------------------------|
-| Debian, Ubuntu | `sudo apt install python3-venv libusb-1.0-0`     |
-| Fedora         | `sudo dnf install python3 libusb1`               |
-| Arch           | `sudo pacman -S python libusb`                   |
+1. Take the microSD card out of the P30, if there is one.
+2. If the computer is a laptop, plug it into the mains.
+3. Download the file that ends in **`-installer.zip`** from the
+   [download page](https://github.com/NyquistOS/android_device_zaqe_p30/releases).
+   It is large (1.6 GB).
 
-## Install
+Now go to the part for your computer:
+[Windows](#windows) · [Mac](#mac) · [Linux](#linux)
 
-1. Check the download and unpack it, in the directory you saved it to:
+> **Good to know:** the installer has been tried out on Linux. The steps for
+> Windows and Mac should work, but nobody has tried them yet. If you can
+> choose, use Linux.
 
-       sha256sum -c nyquistos-*-installer.zip.sha256
-       unzip nyquistos-*-installer.zip
+---
 
-2. Take the microSD card out of the P30, if there is one. The installer does
-   not touch it, but it is one thing less to worry about.
+## Windows
 
-3. Start the installer, as your normal user:
+For Windows 10 and 11 on a normal (Intel or AMD) PC. PCs with a Snapdragon
+processor do not work.
 
-       cd nyquistos-*-installer
-       ./install.sh
+### 1. Install Python
 
-   The first time, it asks for your password to install a USB access rule.
-   Then it checks the package, and asks you to type `yes`.
+1. Open <https://www.python.org/downloads/> and click the big yellow download
+   button.
+2. Open the file you downloaded and follow it to the end. If it asks
+   questions, the suggested answers are fine.
 
-4. When it says "Put the P30 in download mode":
+### 2. Install the USB driver
 
-   1. Unplug the P30 and turn it off.
-   2. Plug it into the computer.
+1. Open <https://github.com/daynix/UsbDk/releases/latest>.
+2. Under "Assets", click **`UsbDk_1.0.22_x64.msi`**.
+3. Open the file you downloaded and click through to the end.
+4. **Restart the computer.**
 
-   The installer catches the unit as it powers up. Its screen may stay dark
-   from here on; that is normal.
+### 3. Unpack the installer
 
-   If nothing happens within half a minute, unplug the unit, hold
-   **Previous** and **Next** together, and plug it in while you hold them.
-   Let go once the installer says "Connected".
+1. Open your Downloads folder.
+2. Right-click the `-installer.zip` file and choose **Extract All...**, then
+   **Extract**.
+3. Open the new folder, and the folder inside it, until you see a file called
+   **`install`** or `install.bat`.
 
-5. Leave the unit plugged in and wait. It restarts several times. The
-   installer
+### 4. Start it
 
-   1. checks that the unit is a P30 this package supports,
-   2. backs up the stock firmware,
-   3. writes the new partition table and bootloaders, puts the unit's own
-      calibration, serial number and network addresses back, and reads
-      everything back to verify it,
-   4. restarts the unit into its new bootloader, which shows the fastboot
-      screen, and
-   5. flashes Android and restarts the unit.
+1. Right-click **`install.bat`** and choose **Run as administrator**. If there
+   are two files called "install", take the one of the type "Windows Batch
+   File".
+2. If a blue window says "Windows protected your PC", click **More info**, then
+   **Run anyway**. If Windows asks whether to allow changes, click **Yes**.
+3. A black window opens. The first time, it needs a minute to prepare.
+4. When it asks, type `yes` and press Enter.
 
-6. The first start takes a minute or two. The unit then shows the setup
-   wizard, and you can unplug it.
+Go on with [Connect the P30](#connect-the-p30).
 
-**Keep the backup.** It is in `backups/` in the package's directory, named
-after the unit's serial number. It is the only copy of the stock firmware and
-of the calibration data of your unit. Do not share it: it identifies your
-unit.
+---
+
+## Mac
+
+For Macs with an Apple or an Intel processor.
+
+### 1. Install Python
+
+1. Open <https://www.python.org/downloads/> and click the big yellow download
+   button.
+2. Open the file you downloaded and follow it to the end.
+
+### 2. Unpack the installer
+
+Open your Downloads folder. If there is no folder whose name ends in
+`-installer`, double-click the `-installer.zip` file to make one.
+
+### 3. Start it
+
+1. Press **Command + Space**, type `terminal` and press Enter. A window opens
+   in which you can type.
+2. Type `bash` and then a **space**. Do not press Enter yet.
+3. Open the `-installer` folder in the Finder, and drag the file
+   **`install.sh`** into the Terminal window. Its location appears after the
+   word `bash`.
+4. Click the Terminal window and press Enter. If the Mac asks whether Terminal
+   may use your Downloads folder, click **Allow**.
+5. When it asks for your password, type the one you use to log in to the Mac,
+   and press Enter. **Nothing shows while you type it**; that is normal.
+6. When it asks, type `yes` and press Enter.
+
+Go on with [Connect the P30](#connect-the-p30).
+
+---
+
+## Linux
+
+For a normal (Intel or AMD) PC with Ubuntu, Linux Mint, Fedora or similar.
+
+### 1. Unpack the installer
+
+Open your Downloads folder, right-click the `-installer.zip` file and choose
+**Extract Here** (or **Extract**).
+
+### 2. Install what it needs
+
+Open the Terminal app, copy the line for your system into it (paste with
+**Ctrl + Shift + V**) and press Enter. It asks for your password; nothing shows
+while you type it.
+
+Ubuntu, Linux Mint, Debian:
+
+    sudo apt install python3-venv libusb-1.0-0
+
+Fedora:
+
+    sudo dnf install python3 libusb1
+
+Arch, Manjaro:
+
+    sudo pacman -S --needed python libusb
+
+### 3. Start it
+
+1. In the Terminal, type `bash` and then a **space**. Do not press Enter yet.
+2. Open the `-installer` folder, and drag the file **`install.sh`** into the
+   Terminal window. Its location appears after the word `bash`.
+3. Click the Terminal window and press Enter. Type your password if it asks.
+4. When it asks, type `yes` and press Enter.
+
+Go on with [Connect the P30](#connect-the-p30).
+
+---
+
+## Connect the P30
+
+Do this when the window says **"Put the P30 in download mode"**:
+
+1. Unplug the P30 and turn it off.
+2. Plug it into the computer, straight and not through a USB hub.
+
+The window should say "Connected" within half a minute. **The P30's screen
+stays dark or shows only a logo. That is normal.**
+
+If nothing happens:
+
+1. Unplug the P30 and make sure that it is off.
+2. Hold down the **Previous** and **Next** buttons together.
+3. Plug the cable in while you hold them.
+4. Let go when the window says "Connected".
+
+Now wait, and leave the cable alone. This takes about 15 minutes, on Windows
+and Mac maybe longer. Do not let the computer go to sleep.
+
+When the window says **"Done"**, the P30 starts NyquistOS. The first start takes
+a few minutes. Once it greets you, you can unplug it and set it up.
+
+**Keep the `backups` folder**, which is now inside the installer's folder. It
+is the only copy of your P30's original software and of its own settings. Do
+not give it to anybody: it identifies your P30.
+
+---
 
 ## If something goes wrong
 
-To stop the installer, press Ctrl+C once and wait: it finishes the step it is
-in, and leaves the unit ready for the next run.
+**Start the installer again, the same way as before.** It knows how far it got
+and goes on from there. You cannot ruin a P30 for good by stopping halfway.
 
-**Run `./install.sh` again.** It remembers how far it got, uses the backup it
-already made, and goes on from there. A P30 cannot be ruined for good by an
-interrupted installation: its download mode is in the chip itself and does
-not depend on anything the installer writes.
+To stop the installer yourself, press **Ctrl + C** once and wait.
 
-| Problem | What to do |
-|---------|------------|
-| It keeps waiting for the unit | Use the Previous and Next buttons as in step 4. Try another cable and another USB port. |
-| "does not answer", or the unit does not react to anything | This can happen when the cable or the computer fails in the middle of a transfer. Hold the power button for 15 seconds, and leave the unit plugged in. If the installer does not go on, try step 4 again. |
-| "Permission denied" or "no access" to the USB device | Unplug the unit and plug it in again: the access rule applies from then on. |
-| "does not know this unit's memory chip" | Your unit has a memory chip this version has no settings for. Nothing was changed. Please report it. |
-| "does not trust the key our bootloaders are signed with" | It is not a P30 this package supports. Nothing was changed. |
-| "damaged in the package" | Download and unpack the package again. |
-| It stops while flashing Android | Leave the unit in fastboot mode and run `./install.sh` again. |
+| What you see | What to do |
+|--------------|------------|
+| It keeps waiting for the unit | Use the Previous and Next buttons, as above. Then try another USB port and another cable. |
+| "does not answer", or the P30 does not react to anything | Hold the P30's power button for 15 seconds, with the cable plugged in. If the installer does not go on by itself, connect the P30 again as above. |
+| Windows: the window closes, or it mentions Python or UsbDk | Do steps 1 and 2 for Windows again, and restart the computer. |
+| Mac: it says that Python is too old | Do step 1 for Mac again, then start the installer from a new Terminal window. |
+| Linux: "no permission to use the USB device" | Unplug the P30 and plug it in again. |
+| "damaged in the package" or "incomplete" | Download the file again, and unpack it again. |
+| "does not know this unit's memory chip" or "does not trust the key" | This version does not work on your P30. Nothing was changed. Please report it. |
+| It stops while flashing Android (Linux) | Leave the P30 as it is and start the installer again. |
 
-The details of every run are in `install.log`. Report problems, with that
-file, at https://github.com/NyquistOS/android_device_zaqe_p30/issues. It
-contains your unit's serial number.
+Still stuck? Write to us at
+<https://github.com/NyquistOS/android_device_zaqe_p30/issues> and add the file
+`install.log` from the installer's folder. It contains your P30's serial
+number.
 
-## Going back to the stock firmware
+## Going back to the original software
 
-    ./install.sh restore backups/<serial number>-<date>
+This erases everything on the P30 again, and takes about 20 minutes.
 
-It writes the backup back to the unit it was made from, and to no other. This
-erases everything on the internal storage again, and takes about 20 minutes.
+- **Windows:** right-click **`restore.bat`** and choose **Run as
+  administrator**.
+- **Mac and Linux:** start the installer as in step 3, but before you press
+  Enter, type a space and the word `restore` at the end of the line.
 
-## Other options
+Then connect the P30 as before.
 
-- `./install.sh backup` only makes a backup and restarts the unit.
-- `--no-super` after `install` or `backup` leaves the system partition out of
-  the backup. That saves 5 GB and 7 minutes, but **such a backup cannot be restored**.
-- `./install.sh --backups <directory>` keeps the backups somewhere else.
+## Updates
 
-## Updating later
+You do not need the installer for updates: on the P30, open Settings, System,
+Updater. Using the installer again erases the P30.
 
-NyquistOS updates itself: Settings, System, Updater. This package is only for
-the first installation. Running it again on a unit with NyquistOS erases it.
+---
 
-## What is in the package
+## For experts
 
-| Path          | Contents |
-|---------------|----------|
-| `install.sh`, `lib/` | The installer (Apache License 2.0) |
-| `images/`     | NyquistOS, signed with its release keys |
-| `layout.txt`  | The new partition table |
-| `mtkclient/`  | The parts of [mtkclient](https://github.com/bkerler/mtkclient) that talk to the chip's download mode, unmodified (GNU GPL version 3) |
-| `tools/`      | `fastboot`, built from the Android sources, and the USB access rule |
-| `SHA256SUMS`  | Checksums, which the installer verifies |
+- The installer uses [mtkclient](https://github.com/bkerler/mtkclient) to talk
+  to the chip's download mode, which is in the chip itself. Nothing has to be
+  unlocked first. On Windows and macOS, mtkclient writes everything. On Linux,
+  Android is flashed with fastboot; `--no-fastboot` before the command avoids
+  that.
+- `install.sh backup` only makes a backup. `--no-super` after `install` or
+  `backup` leaves the system partition out, which saves 5 GB and 7 minutes, but
+  such a backup cannot be restored.
+- `restore <directory>` takes a certain backup instead of the newest.
+  `--backups <directory>` keeps the backups somewhere else.
+- Checksum of the download: `sha256sum -c nyquistos-*-installer.zip.sha256`.
+  The installer checks its own files at every start.
+- Licenses: the installer is under the Apache License 2.0, `mtkclient/` under
+  the GNU GPL version 3 (unmodified parts of it), and `tools/fastboot` was
+  built from the Android sources.

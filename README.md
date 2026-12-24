@@ -19,7 +19,7 @@ and nothing writes to it (see `BLOBS.md`).
 
 ## Installing
 
-`installer/` holds the installer that converts a stock P30 from a Linux PC:
+`installer/` holds the installer that converts a stock P30 from a PC with Linux or Windows, or a Mac:
 it backs the stock firmware up, replaces the partition table and boot chain
 through the chip's download mode, and flashes Android with fastboot. It can
 also put the stock firmware back. `installer/INSTALL.md` is the user's guide,

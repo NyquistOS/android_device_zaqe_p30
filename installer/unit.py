@@ -52,6 +52,7 @@ def init(log_path):
     """
     sys.stdout = open(log_path, "a", encoding="utf-8")
     sys.stderr = open(log_path, "a", encoding="utf-8")
+    _load_libusb()
     try:
         importlib.import_module("mtkclient.Library.mtk_class")
         importlib.import_module("mtkclient.Library.DA.mtk_da_handler")
@@ -76,8 +77,9 @@ class Stop:
 
     def install(self, notice):
         self.notice = notice
-        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
-            signal.signal(sig, self._ask)
+        for name in ("SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"):
+            if hasattr(signal, name):  # they differ between systems
+                signal.signal(getattr(signal, name), self._ask)
 
     def _ask(self, _sig, _frame):
         first, self.asked = not self.asked, True
@@ -104,6 +106,23 @@ class Stop:
 stop = Stop()
 
 
+def _load_libusb():
+    """Where the system does not come with libusb: load ours. pyusb keeps the
+    first library it finds, also for mtkclient."""
+    if sys.platform == "win32":
+        path = os.path.join(os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__))), "mtkclient", "mtkclient", "Windows",
+            "libusb-1.0.dll")
+    elif sys.platform == "darwin":
+        import libusb_package
+        path = str(libusb_package.get_library_path())
+    else:
+        return
+    import usb.backend.libusb1
+    if usb.backend.libusb1.get_backend(find_library=lambda _: path) is None:
+        raise UnitError(f"{path} does not load")
+
+
 @contextlib.contextmanager
 def _mtk(what):
     """Turn whatever mtkclient does on an error into a UnitError."""
@@ -128,6 +147,8 @@ def find_usb():
 
 def check_access():
     """Raise UnitError if the USB device is there but may not be opened."""
+    if not sys.platform.startswith("linux"):
+        return
     import usb.core
     dev = usb.core.find(idVendor=VID, idProduct=PID_BROM)
     if dev is None:

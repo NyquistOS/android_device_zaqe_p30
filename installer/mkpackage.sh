@@ -54,6 +54,10 @@ PATH=$host:$PATH TMPDIR=$work "$host/build_super_image" "$tf" "$pkg/images/super
 
 echo "== Installer"
 cp "$here/install.sh" "$here/INSTALL.md" "$pkg/"
+# Windows wants its own line ends in these
+for f in install restore; do
+	sed 's/$/\r/' "$here/$f.bat" > "$pkg/$f.bat"
+done
 cp "$here/install.py" "$here/unit.py" "$here/requirements.txt" "$pkg/lib/"
 cp "$here/../partitions/mkgpt.py" "$pkg/lib/"
 cp "$here/../partitions/layout.txt" "$pkg/"
@@ -64,7 +68,8 @@ cp "$top/system/core/fastboot/LICENSE" "$pkg/tools/fastboot.LICENSE"
 # The parts of mtkclient that the installer uses, unmodified
 git -C "$mtkclient" archive --prefix=mtkclient/ "$MTKCLIENT_COMMIT" \
 	LICENSE README.md mtkclient/__init__.py mtkclient/Library \
-	mtkclient/config mtkclient/payloads mtkclient/Loader/MTK_DA_V5.bin |
+	mtkclient/config mtkclient/payloads mtkclient/Loader/MTK_DA_V5.bin \
+	mtkclient/Windows/libusb-1.0.dll |
 	tar x -C "$pkg"
 cat > "$pkg/mtkclient/ORIGIN" <<EOF
 From $MTKCLIENT_URL, commit
