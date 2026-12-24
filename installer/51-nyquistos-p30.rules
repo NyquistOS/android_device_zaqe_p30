@@ -1,0 +1,7 @@
+# ZAQE P30: MediaTek download modes (boot ROM and preloader), and fastboot
+SUBSYSTEM!="usb", GOTO="nyquistos_p30_end"
+ACTION=="remove", GOTO="nyquistos_p30_end"
+ATTR{idVendor}=="0e8d", ATTR{idProduct}=="0003", MODE="0660", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+ATTR{idVendor}=="0e8d", ATTR{idProduct}=="2000", MODE="0660", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+ATTR{idVendor}=="18d1", ATTR{idProduct}=="4ee0", MODE="0660", TAG+="uaccess"
+LABEL="nyquistos_p30_end"

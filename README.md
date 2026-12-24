@@ -17,6 +17,14 @@ Everything else is built from source, including the composer
 (`connectivity/wifi`). The factory `nvdata` partition is mounted read-only
 and nothing writes to it (see `BLOBS.md`).
 
+## Installing
+
+`installer/` holds the installer that converts a stock P30 from a Linux PC:
+it backs the stock firmware up, replaces the partition table and boot chain
+through the chip's download mode, and flashes Android with fastboot. It can
+also put the stock firmware back. `installer/INSTALL.md` is the user's guide,
+and `installer/mkpackage.sh` makes the package from a signed release.
+
 ## Milestones
 
 1. **Android Common Kernel** (android17-6.18) with clean drivers (audio
