@@ -1,0 +1,14 @@
+# Until the setup wizard is done, adbd runs in the trade-in mode domain, which
+# only starts the tradeinmode command. Apps that can be debugged look for
+# adbd's JDWP socket as always; the restricted adbd must not take them, and the
+# apps keep trying until it is the real one.
+dontaudit appdomain adbd_tradeinmode:unix_stream_socket connectto;
+
+# Its shell looks for a TMPDIR that it does not need.
+dontaudit adbd_tradeinmode shell_data_file:dir { search write };
+
+# The command itself runs app_process, whose runtime works without what the
+# domain withholds: the boot image and JIT caches and userfaultfd.
+dontaudit tradeinmode { apex_module_data_file dalvikcache_data_file }:dir search;
+dontaudit tradeinmode self:anon_inode create;
+dontaudit tradeinmode tmpfs:file write;
