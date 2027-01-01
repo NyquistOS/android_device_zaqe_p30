@@ -7,6 +7,10 @@ dontaudit appdomain adbd_tradeinmode:unix_stream_socket connectto;
 # Its shell looks for a TMPDIR that it does not need.
 dontaudit adbd_tradeinmode shell_data_file:dir { search write };
 
+# "adb root" asks the adbroot service whether root is enabled, which it cannot
+# be before the setup is done; the domain has no binder, and adbd refuses.
+dontaudit adbd_tradeinmode servicemanager:binder call;
+
 # The command itself runs app_process, whose runtime works without what the
 # domain withholds: the boot image and JIT caches and userfaultfd.
 dontaudit tradeinmode { apex_module_data_file dalvikcache_data_file }:dir search;
